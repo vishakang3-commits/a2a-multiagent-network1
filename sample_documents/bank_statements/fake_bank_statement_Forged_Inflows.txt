@@ -1,0 +1,26 @@
+================================================================================
+ICICI BANK LIMITED - COMMERCIAL ACCOUNT STATEMENT (PORTAL 3 - FAKE FORGED INFLOWS)
+================================================================================
+
+BANK NAME: ICICI Bank Ltd.
+BRANCH: Senapati Bapat Marg, Lower Parel, Mumbai - 400013
+ACCOUNT NUMBER: ICICI-99283100234
+ACCOUNT HOLDER: Vertex Solaria Energy Pvt Ltd
+STATEMENT PERIOD: 01-April-2024 to 31-March-2025 (FY 2024-2025)
+
+CLAIMED / TAMPERED PAPER FIGURES (BORROWER SUBMISSION):
+Claimed Total Bank Inflows: ₹65,00,000.00  [FRAUD: TAMPERED PAPER STATEMENT]
+Claimed Operating Cash Flow: POSITIVE
+
+ACTUAL CERTIFIED BANK SYSTEM RECORDS (PORT 8003 ATTRIBUTED DATA):
+Actual Total Verified Inflows: ₹1,72,000.00  [MASSIVE 38X DISCREPANCY!]
+Actual Total Outflows: ₹2,10,000.00
+Average Monthly Balance: ₹18,000.00
+Actual Operating Cash Flow: NEGATIVE (CASH FLOW DEFICIT)
+Inward Cheque Bounces: 2 Inward Return Delinquencies
+Auditor Opinion: QUALIFIED_GOING_CONCERN_NOTE
+
+CONSISTENCY CHECK FAILURE:
+Stated ₹65 Lakhs contradicts real Bank Inflows (₹1.72 Lakhs) and official GST Returns (₹1.78 Lakhs).
+The Consistency Agent will flag a CRITICAL Revenue Match Mismatch.
+================================================================================

@@ -1,0 +1,32 @@
+================================================================================
+BORROWER CONSENT & 4-STEP VERIFICATION AUTHORIZATION LETTER
+================================================================================
+
+DATE: October 26, 2026
+LENDER: Commercial SME Lending Bank
+APPLICANT ID: APP-007
+BUSINESS NAME: PKM Constructions & Infra Ltd
+MSME UDYAM REGISTRATION: UDYAM-TG-05-0088201 (Telangana, Medium Enterprise)
+GSTIN (GST NUMBER): 36AABCP7299R1Z8 (Telangana Jurisdiction)
+BANK ACCOUNT: Punjab National Bank - A/C No: PUNB-77291028394
+REQUESTED LOAN AMOUNT: ₹85,00,000 (INR)
+STATED ANNUAL REVENUE: ₹2,40,00,000 (INR) [MASSIVE REVENUE INFLATION]
+CLAIMED GST TURNOVER: ₹2,40,00,000 (INR)
+CLAIMED BANK CREDITS: ₹2,40,00,000 (INR)
+STATED ENTITY STATUS: ACTIVE
+OPERATING CASH FLOW: POSITIVE [UNTRUE: Bank reports deficit & bounces]
+
+AUTHORIZATION CLAUSE (4-STEP VERIFICATION):
+I, the undersigned managing director of PKM Constructions & Infra Ltd, hereby authorize:
+1. The MSME Certificate (Legal Identity): MSME Udyam Registry (Port 8002).
+2. The GST Number (Revenue Tracker): Tax Records Office (Port 8001).
+3. The Bank Statements (Reality Check): Banking / CPA Systems (Port 8003).
+
+DIGITAL SECURITY TOKEN (THE KEY):
+CNS-APP-007.VALID.tax:gst:filings+registry:msme:udyam+cpa:bank:statement.1772183200
+
+AUTHORIZED SIGNATORY:
+Name: P. K. Murthy
+Title: Chairman & MD, PKM Constructions & Infra Ltd
+Signature: [Digitally Authenticated Cryptographic Signature]
+================================================================================

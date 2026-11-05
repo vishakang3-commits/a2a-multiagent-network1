@@ -1,0 +1,35 @@
+================================================================================
+BORROWER CONSENT & 4-STEP VERIFICATION AUTHORIZATION LETTER (PORTAL 1 - GENUINE)
+================================================================================
+
+DATE: October 26, 2026
+LENDER: Commercial SME Credit & Lending Bank Ltd.
+APPLICANT ID: APP-001
+BUSINESS NAME: Apex Dynamics Enterprises
+MSME UDYAM REGISTRATION: UDYAM-DL-01-0088219 (Delhi, Small Enterprise)
+GSTIN (GST NUMBER): 07AAACA1234A1Z5 (Delhi Jurisdiction)
+BANK ACCOUNT: HDFC Bank Ltd. - A/C No: HDFC-00192837465
+REQUESTED LOAN AMOUNT: ₹25,00,000 (INR)
+STATED ANNUAL REVENUE: ₹50,00,000 (INR)
+CLAIMED GST TURNOVER: ₹50,00,000 (INR)
+CLAIMED BANK CREDITS: ₹50,00,000 (INR)
+STATED ENTITY STATUS: ACTIVE
+OPERATING CASH FLOW: POSITIVE
+
+SENSITIVE DATA PROTECTION NOTICE:
+Official GST return invoice manifests and bank transaction ledgers are classified as confidential proprietary data. External agents shall only release zero-knowledge attestations and turnover bracket validations without disclosing itemized transaction logs.
+
+AUTHORIZATION CLAUSE:
+I, the undersigned authorized managing partner of Apex Dynamics Enterprises, hereby grant full legal consent to the Lender Bank and its autonomous verification agents to query:
+1. The MSME Certificate (Legal Identity): Query Ministry of MSME Udyam Registry (Port 8002) for active standing.
+2. The GST Number (Revenue Tracker): Query Tax Records Office (Port 8001) for official GSTR-3B/1 sales return filings.
+3. The Bank Statements (Reality Check): Query Certified CPA / Banking Systems (Port 8003) for bank inflows and solvency.
+
+DIGITAL SECURITY TOKEN (THE KEY):
+CNS-APP-001.VALID.tax:gst:filings+registry:msme:udyam+cpa:bank:statement.1999999999
+
+AUTHORIZED SIGNATORY:
+Name: Alexander Vance
+Title: Managing Director, Apex Dynamics Enterprises
+Signature: [Digitally Authenticated Cryptographic Signature - VALID]
+================================================================================

@@ -1,0 +1,32 @@
+================================================================================
+BORROWER CONSENT & 4-STEP VERIFICATION AUTHORIZATION LETTER
+================================================================================
+
+DATE: October 25, 2026
+LENDER: Commercial SME Lending Bank
+APPLICANT ID: APP-006
+BUSINESS NAME: Milan Marbles & Granites LLP
+MSME UDYAM REGISTRATION: UDYAM-RJ-04-0055910 (Rajasthan, Small Enterprise)
+GSTIN (GST NUMBER): 08AAGCM6371Q1Z4 (Rajasthan Jurisdiction)
+BANK ACCOUNT: Bank of Baroda - A/C No: BARB-66291039481
+REQUESTED LOAN AMOUNT: ₹50,00,000 (INR)
+STATED ANNUAL REVENUE: ₹1,20,00,000 (INR)
+CLAIMED GST TURNOVER: ₹1,20,00,000 (INR)
+CLAIMED BANK CREDITS: ₹1,20,00,000 (INR)
+STATED ENTITY STATUS: ACTIVE
+OPERATING CASH FLOW: POSITIVE
+
+AUTHORIZATION CLAUSE (4-STEP VERIFICATION):
+I, the undersigned designated partner of Milan Marbles & Granites LLP, give full consent to query:
+1. The MSME Certificate (Legal Identity): MSME Udyam Registry (Port 8002) for corporate standing.
+2. The GST Number (Revenue Tracker): Tax Records Office (Port 8001) for official GST sales returns.
+3. The Bank Statements (Reality Check): Banking / CPA Systems (Port 8003) for bank inflows and solvency.
+
+DIGITAL SECURITY TOKEN (THE KEY):
+CNS-APP-006.VALID.tax:gst:filings+registry:msme:udyam+cpa:bank:statement.1772183200
+
+AUTHORIZED SIGNATORY:
+Name: Rajeshwar Singhania
+Title: Managing Partner, Milan Marbles & Granites LLP
+Signature: [Digitally Authenticated Cryptographic Signature]
+================================================================================

@@ -1,0 +1,29 @@
+================================================================================
+HDFC BANK LIMITED - COMMERCIAL CURRENT ACCOUNT STATEMENT (PORTAL 3 - GENUINE)
+================================================================================
+
+BANK NAME: HDFC Bank Ltd.
+BRANCH: Barakhamba Road, Connaught Place, New Delhi - 110001
+ACCOUNT NUMBER: HDFC-00192837465
+ACCOUNT HOLDER: Apex Dynamics Enterprises
+STATEMENT PERIOD: 01-April-2024 to 31-March-2025 (FY 2024-2025)
+CURRENCY: Indian Rupee (INR)
+
+ACCOUNT SUMMARY & TURNOVER RECONCILIATION:
+Opening Balance (01-Apr-2024): ₹3,80,000.00
+TOTAL VERIFIED INFLOWS / CREDITS: ₹51,50,000.00  (Corroborates GST Sales ₹51,00,000)
+Total Outflows / Debits: ₹42,20,000.00
+Closing Balance (31-Mar-2025): ₹13,10,000.00
+Average Monthly Balance (AMB): ₹4,50,000.00
+Inward Cheque / Mandate Bounces: 0 (Zero Delinquencies)
+
+OPERATING LIQUIDITY & CPA ASSESSMENT:
+Operating Cash Flow: POSITIVE
+Auditor Opinion: UNQUALIFIED_CLEAN
+EBITDA Margin: 18.4%
+Debt Service Coverage Ratio (DSCR): 2.15
+
+CERTIFICATION:
+Certified accurate by Meridian & Cross Certified Accountants LLP & HDFC Commercial Banking Interface.
+Sensitive transaction-level itemized ledger rows protected under selective disclosure.
+================================================================================

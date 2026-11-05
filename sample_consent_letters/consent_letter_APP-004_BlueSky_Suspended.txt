@@ -1,0 +1,29 @@
+================================================================================
+BORROWER CONSENT & 4-STEP VERIFICATION AUTHORIZATION LETTER
+================================================================================
+
+DATE: October 20, 2026
+LENDER: Commercial SME Lending Bank
+APPLICANT ID: APP-004
+BUSINESS NAME: BlueSky Innovations Tech LLP
+MSME UDYAM REGISTRATION: UDYAM-DL-01-0011928 (Delhi, Micro Enterprise)
+GSTIN (GST NUMBER): 07AABCB5540N1Z2 (Delhi Jurisdiction)
+BANK ACCOUNT: Axis Bank Ltd. - A/C No: UTIB-44019283120
+REQUESTED LOAN AMOUNT: ₹18,00,000 (INR)
+STATED ANNUAL REVENUE: ₹32,00,000 (INR)
+CLAIMED GST TURNOVER: ₹32,00,000 (INR)
+CLAIMED BANK CREDITS: ₹32,00,000 (INR)
+STATED ENTITY STATUS: ACTIVE [FRAUD: MSME Registration Suspended!]
+OPERATING CASH FLOW: POSITIVE
+
+AUTHORIZATION CLAUSE (4-STEP VERIFICATION):
+Authorization granted to inspect MSME Udyam status (Port 8002), GST sales returns (Port 8001), and bank statements (Port 8003).
+
+DIGITAL SECURITY TOKEN (THE KEY):
+CNS-APP-004.VALID.tax:gst:filings+registry:msme:udyam+cpa:bank:statement.1772183200
+
+AUTHORIZED SIGNATORY:
+Name: Vikramaditya Malhotra
+Title: Designated Partner, BlueSky Innovations Tech LLP
+Signature: [Digitally Authenticated Signature]
+================================================================================

@@ -1,0 +1,29 @@
+================================================================================
+BORROWER CONSENT & 4-STEP VERIFICATION AUTHORIZATION LETTER
+================================================================================
+
+DATE: September 10, 2026 (EXPIRED / REVOKED)
+LENDER: Commercial SME Lending Bank
+APPLICANT ID: APP-003
+BUSINESS NAME: Quantum Logistics India Ltd
+MSME UDYAM REGISTRATION: UDYAM-KA-02-0099014 (Karnataka, Medium Enterprise)
+GSTIN (GST NUMBER): 29AABCQ3788L1Z9 (Karnataka Jurisdiction)
+BANK ACCOUNT: State Bank of India - A/C No: SBI-33019284756
+REQUESTED LOAN AMOUNT: ₹35,00,000 (INR)
+STATED ANNUAL REVENUE: ₹78,00,000 (INR)
+CLAIMED GST TURNOVER: ₹78,00,000 (INR)
+CLAIMED BANK CREDITS: ₹78,00,000 (INR)
+STATED ENTITY STATUS: ACTIVE
+OPERATING CASH FLOW: POSITIVE
+
+AUTHORIZATION CLAUSE:
+I hereby grant consent to query MSME Udyam, GST returns, and bank statements.
+
+DIGITAL SECURITY TOKEN (THE KEY):
+CNS-APP-003.EXPIRED.REVOKED-1761400000
+
+AUTHORIZED SIGNATORY:
+Name: David Chen
+Title: Operations Director, Quantum Logistics India Ltd
+Signature: [Revoked / Expired Digital Token - Access Blocked]
+================================================================================

@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loan Document Verification Portal - A2A Network</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css?v=20261105_05">
+    <style>
+    /* =========================================================
+       3-PORTAL LOAN VERIFICATION SYSTEM (Screenshot 2 Minimal Design)
+    ========================================================= */
+    .portals-three-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+        margin-bottom: 22px;
+    }
+    @media (max-width: 900px) {
+        .portals-three-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+    .portal-box {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+        transition: all 0.2s ease;
+    }
+    .portal-box:hover {
+        border-color: #cbd5e1;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+    .portal-box-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .portal-badge-num {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: #eff6ff;
+        color: #2563eb;
+        border: 1.5px solid #bfdbfe;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.82rem;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+    .portal-title {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0;
+        line-height: 1.2;
+    }
+    .portal-subtitle {
+        font-size: 0.72rem;
+        color: #64748b;
+        font-weight: 500;
+    }
+    .portal-dropzone {
+        border: 2px dashed #cbd5e1;
+        border-radius: 12px;
+        background: #fafbfc;
+        padding: 24px 12px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.15s ease-in-out;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 145px;
+        user-select: none;
+    }
+    .portal-dropzone:hover,
+    .portal-dropzone.dragover {
+        border-color: #2563eb;
+        background: #eff6ff;
+    }
+    .drop-upload-icon {
+        width: 38px;
+        height: 38px;
+        stroke: #64748b;
+        margin-bottom: 2px;
+        transition: all 0.2s ease;
+    }
+    .portal-dropzone:hover .drop-upload-icon,
+    .portal-dropzone.dragover .drop-upload-icon {
+        stroke: #2563eb;
+        transform: translateY(-2px);
+    }
+    .drop-primary-text {
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: #1e293b;
+    }
+    .drop-sub-text {
+        font-size: 0.73rem;
+        color: #64748b;
+    }
+    .drop-sub-text .browse-link {
+        color: #2563eb;
+        text-decoration: underline;
+        font-weight: 600;
+    }
+    .portal-file-status {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 7px 12px;
+        font-size: 0.76rem;
+        color: #64748b;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 36px;
+        transition: all 0.15s ease;
+    }
+    .status-left-wrap {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .status-indicator-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #94a3b8;
+        flex-shrink: 0;
+    }
+    .portal-file-status.attached-genuine {
+        background: #f0fdf4;
+        border-color: #86efac;
+        color: #166534;
+        font-weight: 600;
+    }
+    .portal-file-status.attached-genuine .status-indicator-dot {
+        background: #22c55e;
+    }
+    .portal-file-status.attached-fake {
+        background: #fef2f2;
+        border-color: #fca5a5;
+        color: #991b1b;
+        font-weight: 600;
+    }
+    .portal-file-status.attached-fake .status-indicator-dot {
+        background: #ef4444;
+    }
+    .btn-remove-file {
+        background: none;
+        border: none;
+        color: #94a3b8;
+        cursor: pointer;
+        font-size: 0.85rem;
+        padding: 2px 6px;
+        border-radius: 4px;
+        line-height: 1;
+        margin-left: 6px;
+    }
+    .btn-remove-file:hover {
+        color: #dc2626;
+        background: rgba(220, 38, 38, 0.1);
+    }
+    .sample-pills-container {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 14px 18px;
+        margin-bottom: 20px;
+    }
+    .sample-pills-title {
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #475569;
+        margin-bottom: 10px;
+    }
+    .sample-pills-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .sample-row-tag {
+        font-size: 0.78rem;
+        font-weight: 700;
+        min-width: 130px;
+    }
+    .tag-pass { color: #166534; }
+    .tag-fail { color: #991b1b; }
+    .sample-pill-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: 5px 10px;
+        font-size: 0.76rem;
+        font-weight: 500;
+        color: #1e293b;
+        text-decoration: none;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+    }
+    .sample-pill-btn:hover {
+        border-color: #2563eb;
+        color: #2563eb;
+        background: #f8fafc;
+        transform: translateY(-1px);
+        box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+    .pill-badge {
+        padding: 1px 6px;
+        border-radius: 4px;
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+    .pill-badge-pass {
+        background: #dcfce7;
+        color: #15803d;
+    }
+    .pill-badge-fail {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+    .pill-badge-ppt {
+        background: #ffedd5;
+        color: #c2410c;
+    }
+    .btn-quick-fill {
+        border: none;
+        padding: 5px 12px;
+        border-radius: 6px;
+        font-size: 0.76rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        margin-left: auto;
+    }
+    .btn-quick-genuine {
+        background: #16a34a;
+        color: #ffffff;
+    }
+    .btn-quick-genuine:hover {
+        background: #15803d;
+    }
+    .btn-quick-fake {
+        background: #dc2626;
+        color: #ffffff;
+    }
+    .btn-quick-fake:hover {
+        background: #b91c1c;
+    }
+    .portal-cta-row {
+        display: flex;
+        justify-content: flex-end;
+        padding-top: 14px;
+        border-top: 1px solid #f1f5f9;
+    }
+    .btn-verify-hero {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: #2563eb;
+        color: #ffffff;
+        border: none;
+        border-radius: 8px;
+        padding: 12px 28px;
+        font-size: 0.95rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        transition: all 0.2s ease;
+    }
+    .btn-verify-hero:hover {
+        background: #1d4ed8;
+        box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+        transform: translateY(-1px);
+    }
+    </style>
+</head>
+<body>
+    <!-- Top Bar -->
+    <header class="app-header">
+        <div class="header-container">
+            <div class="brand">
+                <div class="brand-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="brand-title">Loan Verification Portal</h1>
+                    <p class="brand-subtitle">Commercial Underwriting & Consent Verification</p>
+                </div>
+            </div>
+
+            <!-- Top Right: User Profile, Corner Status & Logout -->
+            <div class="header-right">
+                <!-- Logged in User Badge -->
+                <div class="user-badge" id="userBadge" style="display: none;">
+                    <div class="user-avatar-circle" id="userAvatarText">SC</div>
+                    <div class="user-info-text">
+                        <span class="user-name" id="headerUserName">Sarah Chen</span>
+                        <span class="user-role" id="headerUserRole">Loan Officer</span>
+                    </div>
+                </div>
+
+                <!-- Small Status in Right Side Corner -->
+                <div class="status-pill status-ready" id="cornerStatus">
+                    <span class="status-dot"></span>
+                    <span id="cornerStatusText">🔒 Sign In Required</span>
+                </div>
+
+                <!-- Logout Button -->
+                <button type="button" class="btn btn-secondary btn-sm btn-logout" id="btnLogout" style="display: none;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
+                    Logout
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-container">
+
+        <!-- =========================================================
+             LOGIN PAGE (Loan Accountant / Loan Officer)
+        ========================================================= -->
+        <!-- =========================================================
+             LOGIN & REGISTRATION PAGE (Bank Personnel Only)
+        ========================================================= -->
+        <section class="portal-card login-card" id="loginSection">
+            <div class="login-header">
+                <div class="login-badge-icon">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                </div>
+                <h2>Bank Personnel Portal</h2>
+                <p class="login-subtitle">Internal platform for Branch Managers, Underwriters & Accountants.<br>
+                <span class="login-note-badge">ℹ️ Borrowers submit consent letters to branch staff or via email</span></p>
+            </div>
+
+            <!-- Auth Mode Switcher (Sign In vs Register) -->
+            <div class="auth-tabs">
+                <button type="button" class="auth-tab active" id="tabBtnSignIn" onclick="app.switchAuthTab('signin')">
+                    Existing Staff Sign In
+                </button>
+                <button type="button" class="auth-tab" id="tabBtnRegister" onclick="app.switchAuthTab('register')">
+                    Register Manager / Officer
+                </button>
+            </div>
+
+            <!-- 1. SIGN IN FORM -->
+            <form class="login-form" id="loginForm" onsubmit="event.preventDefault(); app.handleLogin();">
+                <div class="form-group">
+                    <label for="loginUsername">Official Email or Officer ID</label>
+                    <input type="text" id="loginUsername" class="input-text" placeholder="e.g. officer or manager@bank.com" required autofocus>
+                </div>
+
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" class="input-text" placeholder="Enter password (e.g. password123)" required>
+                </div>
+
+                <!-- Security CAPTCHA Row for Sign In -->
+                <div class="form-group">
+                    <label for="loginCaptchaInput">Security CAPTCHA Verification</label>
+                    <div class="captcha-container">
+                        <div class="captcha-visual-box">
+                            <canvas id="loginCaptchaCanvas" width="130" height="36" class="captcha-canvas" title="Security CAPTCHA"></canvas>
+                            <button type="button" class="btn-captcha-refresh" onclick="app.generateCaptcha('login')" title="Generate new CAPTCHA code">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                    <polyline points="23 4 23 10 17 10"></polyline>
+                                    <polyline points="1 20 1 14 7 14"></polyline>
+                                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                                </svg>
+                            </button>
+                        </div>
+                        <input type="text" id="loginCaptchaInput" class="input-text captcha-input" placeholder="Type letters" maxlength="6" required autocomplete="off">
+                    </div>
+                    <div class="captcha-hint-row">
+                        <span class="captcha-case-hint">Letters are case-insensitive</span>
+                        <button type="button" class="btn-demo-link" onclick="app.autoFillCaptcha('login')">Auto-fill for demo</button>
+                    </div>
+                </div>
+
+                <div class="login-error-alert" id="loginError" style="display: none;"></div>
+
+                <button type="submit" class="btn btn-primary btn-full" id="btnLoginSubmit">
+                    Sign In to Portal
+                </button>
+            </form>
+
+            <!-- 2. REGISTRATION FORM (Create New Account) -->
+            <form class="login-form" id="registerForm" style="display: none;" onsubmit="event.preventDefault(); app.handleRegister();">
+                <div class="form-group">
+                    <label for="regFullName">Full Name & Title</label>
+                    <input type="text" id="regFullName" class="input-text" placeholder="e.g. Vishal Kumar" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="regEmail">Official Bank Email</label>
+                    <input type="email" id="regEmail" class="input-text" placeholder="e.g. vishal.manager@sbi.co.in" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="regRole">Official Role / Designation</label>
+                    <select id="regRole" class="input-select">
+                        <option value="Branch Credit Manager" selected>Branch Credit Manager</option>
+                        <option value="Senior Loan Underwriting Officer">Senior Loan Underwriting Officer</option>
+                        <option value="Chief Credit Officer (CCO)">Chief Credit Officer (CCO)</option>
+                        <option value="Loan Accountant & Auditor">Loan Accountant & Auditor</option>
+                        <option value="Commercial Risk Analyst">Commercial Risk Analyst</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="regPassword">Set Password</label>
+                    <input type="password" id="regPassword" class="input-text" placeholder="Create a secure password" required minlength="4">
+                </div>
+
+                <!-- Security CAPTCHA Row for Register -->
+                <div class="form-group">
+                    <label for="regCaptchaInput">Security CAPTCHA Verification</label>
+                    <div class="captcha-container">
+                        <div class="captcha-visual-box">
+                            <canvas id="regCaptchaCanvas" width="130" height="36" class="captcha-canvas" title="Security CAPTCHA"></canvas>
+                            <button type="button" class="btn-captcha-refresh" onclick="app.generateCaptcha('register')" title="Generate new CAPTCHA code">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                    <polyline points="23 4 23 10 17 10"></polyline>
+                                    <polyline points="1 20 1 14 7 14"></polyline>
+                                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                                </svg>
+                            </button>
+                        </div>
+                        <input type="text" id="regCaptchaInput" class="input-text captcha-input" placeholder="Type letters" maxlength="6" required autocomplete="off">
+                    </div>
+                    <div class="captcha-hint-row">
+                        <span class="captcha-case-hint">Letters are case-insensitive</span>
+                        <button type="button" class="btn-demo-link" onclick="app.autoFillCaptcha('register')">Auto-fill for demo</button>
+                    </div>
+                </div>
+
+                <div class="login-error-alert" id="registerError" style="display: none;"></div>
+                <div class="login-success-alert" id="registerSuccess" style="display: none;"></div>
+
+                <button type="submit" class="btn btn-primary btn-full" id="btnRegisterSubmit">
+                    Register Official Account & Sign In
+                </button>
+            </form>
+
+            <!-- Quick Demo Accounts -->
+            <div class="demo-accounts-box">
+                <span class="demo-accounts-title">Quick Demo Sign-In (Pre-Configured):</span>
+                <div class="demo-buttons-row">
+                    <button type="button" class="btn-demo" onclick="app.quickLogin('officer', 'password123')">
+                        <span class="demo-role">Loan Officer:</span> Sarah Chen
+                    </button>
+                    <button type="button" class="btn-demo" onclick="app.quickLogin('accountant', 'password123')">
+                        <span class="demo-role">Loan Accountant:</span> Marcus Vance
+                    </button>
+                    <button type="button" class="btn-demo" onclick="app.quickLogin('admin', 'adminpassword')">
+                        <span class="demo-role">Branch Manager:</span> Chief Credit Officer
+                    </button>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- =========================================================
+             AUTHENTICATED PORTAL (Visible Only After Sign In)
+        ========================================================= -->
+        <div id="portalMainView" style="display: none;">
+            
+            <!-- STEP 1: 3 Clean Drag & Drop Portals (Minimal Screenshot 2 Design) -->
+            <section class="portal-card" id="uploadSection">
+                <div class="card-header">
+                    <div class="step-badge">1</div>
+                    <div>
+                        <h2>Upload Loan Verification Documents</h2>
+                        <p class="section-desc">Upload or drag & drop the 3 official documents below to run automated institutional cross-verification.</p>
+                    </div>
+                </div>
+
+                <!-- 3 Clean Drag & Drop Portals -->
+                <div class="portals-three-grid">
+                    
+                    <!-- 1. CONSENT FORM PORTAL -->
+                    <div class="portal-box" id="boxConsent">
+                        <div class="portal-box-header">
+                            <span class="portal-badge-num">1</span>
+                            <div>
+                                <h3 class="portal-title">Consent Form</h3>
+                                <span class="portal-subtitle">Digital Security Token (The Key)</span>
+                            </div>
+                        </div>
+                        <div class="portal-dropzone" id="dzConsent">
+                            <input type="file" id="inputConsent" accept=".pdf,.pptx,.ppt,.txt" class="file-input-hidden" onchange="app.handleManualFile('consent', this.files[0])">
+                            <svg class="drop-upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="17 8 12 3 7 8"></polyline>
+                                <line x1="12" y1="3" x2="12" y2="15"></line>
+                            </svg>
+                            <div class="drop-primary-text">Drag and drop consent form here</div>
+                            <div class="drop-sub-text">or <span class="browse-link">browse file</span> (.pdf, .pptx, .txt)</div>
+                        </div>
+                        <div class="portal-file-status" id="statusConsent">
+                            <div class="status-left-wrap">
+                                <span class="status-indicator-dot"></span>
+                                <span class="status-indicator-text">No document attached</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. MSME CERTIFICATE PORTAL -->
+                    <div class="portal-box" id="boxMsme">
+                        <div class="portal-box-header">
+                            <span class="portal-badge-num">2</span>
+                            <div>
+                                <h3 class="portal-title">MSME Certificate</h3>
+                                <span class="portal-subtitle">Company Registry (Port 8002)</span>
+                            </div>
+                        </div>
+                        <div class="portal-dropzone" id="dzMsme">
+                            <input type="file" id="inputMsme" accept=".pdf,.pptx,.ppt,.txt" class="file-input-hidden" onchange="app.handleManualFile('msme', this.files[0])">
+                            <svg class="drop-upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="17 8 12 3 7 8"></polyline>
+                                <line x1="12" y1="3" x2="12" y2="15"></line>
+                            </svg>
+                            <div class="drop-primary-text">Drag and drop MSME certificate here</div>
+                            <div class="drop-sub-text">or <span class="browse-link">browse file</span> (.pdf, .pptx, .txt)</div>
+                        </div>
+                        <div class="portal-file-status" id="statusMsme">
+                            <div class="status-left-wrap">
+                                <span class="status-indicator-dot"></span>
+                                <span class="status-indicator-text">No document attached</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. BANK STATEMENT PORTAL -->
+                    <div class="portal-box" id="boxBank">
+                        <div class="portal-box-header">
+                            <span class="portal-badge-num">3</span>
+                            <div>
+                                <h3 class="portal-title">Bank Statement</h3>
+                                <span class="portal-subtitle">Accountants' Firm & CPA (Port 8003)</span>
+                            </div>
+                        </div>
+                        <div class="portal-dropzone" id="dzBank">
+                            <input type="file" id="inputBank" accept=".pdf,.pptx,.ppt,.txt" class="file-input-hidden" onchange="app.handleManualFile('bank', this.files[0])">
+                            <svg class="drop-upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="17 8 12 3 7 8"></polyline>
+                                <line x1="12" y1="3" x2="12" y2="15"></line>
+                            </svg>
+                            <div class="drop-primary-text">Drag and drop bank statement here</div>
+                            <div class="drop-sub-text">or <span class="browse-link">browse file</span> (.pdf, .pptx, .txt)</div>
+                        </div>
+                        <div class="portal-file-status" id="statusBank">
+                            <div class="status-left-wrap">
+                                <span class="status-indicator-dot"></span>
+                                <span class="status-indicator-text">No document attached</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Sample Test Documents Pills Section (Like Screenshot 2) -->
+                <div class="sample-pills-container">
+                    <div class="sample-pills-title">Or test with official sample documents:</div>
+                    
+                    <div class="sample-pills-row">
+                        <span class="sample-row-tag tag-pass">🟢 Genuine (Pass):</span>
+                        <a href="/api/download-doc/consent_forms/real_consent_form_Apex_Dynamics.pdf" download="real_consent_form.pdf" class="sample-pill-btn" title="Download Genuine Consent PDF">
+                            <span class="pill-name">Apex Consent</span>
+                            <span class="pill-badge pill-badge-pass">PDF</span>
+                        </a>
+                        <a href="/api/download-doc/msme_certificates/real_msme_certificate_Apex_Dynamics.pdf" download="real_msme_certificate.pdf" class="sample-pill-btn" title="Download Genuine MSME PDF">
+                            <span class="pill-name">MSME Udyam</span>
+                            <span class="pill-badge pill-badge-pass">PDF</span>
+                        </a>
+                        <a href="/api/download-doc/bank_statements/real_bank_statement_HDFC_Apex_Dynamics.pdf" download="real_bank_statement.pdf" class="sample-pill-btn" title="Download Genuine Bank Statement PDF">
+                            <span class="pill-name">HDFC Bank</span>
+                            <span class="pill-badge pill-badge-pass">PDF</span>
+                        </a>
+                        <button type="button" class="btn-quick-fill btn-quick-genuine" onclick="app.quickFillSample('genuine')">
+                            ⚡ Auto-Fill 3 Genuine Files
+                        </button>
+                    </div>
+
+                    <div class="sample-pills-row" style="margin-top: 10px;">
+                        <span class="sample-row-tag tag-fail">🔴 Fake (Reject):</span>
+                        <a href="/api/download-doc/consent_forms/fake_consent_form_Expired_Revoked.pdf" download="fake_consent_form.pdf" class="sample-pill-btn" title="Download Expired Consent PDF">
+                            <span class="pill-name">Expired Consent</span>
+                            <span class="pill-badge pill-badge-fail">PDF</span>
+                        </a>
+                        <a href="/api/download-doc/msme_certificates/fake_msme_certificate_Suspended_Entity.pdf" download="fake_msme_certificate.pdf" class="sample-pill-btn" title="Download Suspended MSME PDF">
+                            <span class="pill-name">Suspended MSME</span>
+                            <span class="pill-badge pill-badge-fail">PDF</span>
+                        </a>
+                        <a href="/api/download-doc/bank_statements/fake_bank_statement_Forged_Inflows.pdf" download="fake_bank_statement.pdf" class="sample-pill-btn" title="Download Forged Bank Statement PDF">
+                            <span class="pill-name">Forged Bank</span>
+                            <span class="pill-badge pill-badge-fail">PDF</span>
+                        </a>
+                        <a href="/api/download-fake-ppt" download="fake_loan_presentation.pptx" class="sample-pill-btn" title="Download Fake PPT Presentation">
+                            <span class="pill-name">Fake Loan Deck</span>
+                            <span class="pill-badge pill-badge-ppt">PPTX</span>
+                        </a>
+                        <button type="button" class="btn-quick-fill btn-quick-fake" onclick="app.quickFillSample('fake')">
+                            ⚡ Auto-Fill Fake Files
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Verify Button (Screenshot 2 Hero Style) -->
+                <div class="portal-cta-row">
+                    <button type="button" class="btn-verify-hero" id="btnVerify3" onclick="app.runSimpleVerification()">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                        Verify Documents Across All 3 Portals
+                    </button>
+                </div>
+            </section>
+
+            <!-- STEP 2: Verification Result (Downside) - Can I Approve or Not? -->
+            <section class="portal-card" id="resultsSection" style="display: none;">
+                <div class="card-header">
+                    <div class="step-badge">2</div>
+                    <div>
+                        <h2>Verification Outcome & Loan Officer Review</h2>
+                        <p class="section-desc">Automated 4-Step Verification: Digital Security Token, MSME Udyam Certificate, GST Returns, and Bank Statements.</p>
+                    </div>
+                </div>
+
+                <!-- Can I Approve or Not? Big Banner -->
+                <div class="approval-verdict-box" id="verdictBox">
+                    <div class="verdict-icon" id="verdictIcon">⚠️</div>
+                    <div class="verdict-content">
+                        <div class="verdict-question">Can I approve this loan?</div>
+                        <div class="verdict-answer" id="verdictAnswer">Checking records...</div>
+                        <p class="verdict-explanation" id="verdictExplanation">Please wait while the agents check official records.</p>
+                    </div>
+                    <div class="verdict-badge-wrap">
+                        <span class="verdict-badge" id="verdictBadge">PENDING</span>
+                    </div>
+                </div>
+
+                <!-- Mismatched or Matched Information Breakdown -->
+                <div class="checks-section">
+                    <h3 class="subsection-title">4-Step Verification & Cross-Match Breakdown</h3>
+                    <div class="checks-grid" id="checksGrid">
+                        <!-- Populated dynamically: Token, MSME, GST, Bank Statements, Consistency Final Test -->
+                    </div>
+                </div>
+
+                <!-- STEP 3: Loan Officer Decision -->
+                <div class="officer-decision-box">
+                    <h3 class="subsection-title">Loan Officer Decision</h3>
+                    <p class="officer-desc">Select an action for this loan application based on the verification above.</p>
+
+                    <form id="officerForm" onsubmit="event.preventDefault(); app.submitDecision();">
+                        <div class="decision-buttons-grid">
+                            <label class="decision-card approve-card">
+                                <input type="radio" name="officerChoice" value="APPROVE">
+                                <div class="card-body">
+                                    <span class="choice-icon">✓</span>
+                                    <span class="choice-title">Approve Loan</span>
+                                    <span class="choice-sub">All details match, safe to proceed</span>
+                                </div>
+                            </label>
+
+                            <label class="decision-card review-card">
+                                <input type="radio" name="officerChoice" value="REQUEST_MANUAL_AUDIT" checked>
+                                <div class="card-body">
+                                    <span class="choice-icon">?</span>
+                                    <span class="choice-title">Need More Info</span>
+                                    <span class="choice-sub">Ask borrower to explain differences</span>
+                                </div>
+                            </label>
+
+                            <label class="decision-card reject-card">
+                                <input type="radio" name="officerChoice" value="REJECT">
+                                <div class="card-body">
+                                    <span class="choice-icon">✕</span>
+                                    <span class="choice-title">Reject Loan</span>
+                                    <span class="choice-sub">Decline due to mismatched info</span>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-field field-name">
+                                <label for="officerName">Officer / Accountant Name</label>
+                                <input type="text" id="officerName" value="Senior Underwriter Sarah Chen" class="input-text" required>
+                            </div>
+                            <div class="form-field field-notes">
+                                <label for="officerNotes">Decision Note</label>
+                                <input type="text" id="officerNotes" class="input-text" placeholder="Add a quick note..." required>
+                            </div>
+                            <div class="form-field field-btn">
+                                <label>&nbsp;</label>
+                                <button type="submit" class="btn btn-primary btn-save" id="btnSaveDecision">Save Decision</button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div class="save-toast" id="saveToast" style="display: none;">
+                        ✓ Decision recorded successfully to the bank audit log!
+                    </div>
+                </div>
+
+                <!-- Previous Decisions Log -->
+                <div class="history-section">
+                    <h4 class="history-title">Recent Officer Decisions</h4>
+                    <div class="history-list" id="historyList">
+                        <div class="empty-hint">No decisions recorded yet.</div>
+                    </div>
+                </div>
+
+                <!-- Optional Collapsible Technical Details -->
+                <div class="tech-accordion">
+                    <button type="button" class="btn-tech-toggle" id="btnToggleTech">
+                        <span>Technical Records & Agent Details</span>
+                        <span class="chevron" id="techChevron">▼</span>
+                    </button>
+                    <div class="tech-content" id="techContent" style="display: none;">
+                        <div class="tech-agents-row" id="techAgentsRow">
+                            <!-- Discovered A2A agent status -->
+                        </div>
+                        <div class="tech-json-box">
+                            <div class="json-header">Raw Verification Output</div>
+                            <pre id="techJsonOutput"></pre>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
