@@ -15,8 +15,23 @@ import time
 import re
 from typing import Dict, Any, List, Optional
 
-from common.synthetic_data import SYNTHETIC_APPLICANTS
-from underwriting.workflow import run_underwriting_pipeline
+import base64
+from common.external_providers import get_integration_status, apply_runtime_config
+from common.document_security import (
+    analyze_msme_certificate,
+    analyze_bank_statement_pdf,
+    analyze_govt_confirmation_letter,
+    validate_4_day_confirmation_window,
+)
+from common.document_parser import (
+    extract_text_from_file_bytes,
+    parse_consent_document,
+    parse_msme_document,
+    parse_bank_document,
+    parse_currency_amount,
+    build_dynamic_application,
+)
+from underwriting.workflow import run_underwriting_pipeline, policy_store
 from underwriting.discovery import A2ADiscoveryRegistry
 from underwriting.telemetry import GLOBAL_TRACER
 
@@ -32,22 +47,55 @@ app.add_middleware(
 
 PORT = 8000
 STATIC_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static")
-SAMPLE_LETTERS_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "sample_consent_letters")
-SAMPLE_DOCS_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "sample_documents")
 
-# Audit log store for officer decisions
+# Audit log store for officer decisions and dynamic user applications
 AUDIT_LOGS: List[Dict[str, Any]] = []
 LATEST_RESULTS: Dict[str, Any] = {}
 OFFICER_DECISIONS: Dict[str, Any] = {}
+APPLICANTS_STORE: Dict[str, Dict[str, Any]] = {}
 
 class Verify3PortalsJson(BaseModel):
     consent_content: str = ""
     msme_content: str = ""
     bank_content: str = ""
+    confirmation_content: str = ""
     consent_is_fake: bool = False
     msme_is_fake: bool = False
     bank_is_fake: bool = False
-    applicant_id: Optional[str] = "APP-001"
+    applicant_id: Optional[str] = None
+
+class ManualLoanInputRequest(BaseModel):
+    business_name: str
+    applicant_id: Optional[str] = None
+    consent_status: str = "VALID"
+    consent_token: Optional[str] = None
+    gstin: str = ""
+    claimed_annual_revenue: Any = 0
+    official_gst_sales: Optional[Any] = None
+    msme_udyam_number: str = ""
+    msme_enterprise_name: Optional[str] = None
+    msme_enterprise_type: str = "SMALL"
+    msme_major_activity: str = "MANUFACTURING"
+    msme_status: str = "ACTIVE"
+    bank_name: str = ""
+    bank_account_number: str = ""
+    bank_account_holder: Optional[str] = None
+    bank_total_credits: Any = 0
+    inward_cheque_bounces: int = 0
+    operating_cash_flow: str = "POSITIVE"
+    stated_operating_cashflow: str = "POSITIVE"
+    confirmation_authority: Optional[str] = None
+    confirmation_holder_name: Optional[str] = None
+    confirmation_bank_account: Optional[str] = None
+    confirmation_issue_date: Optional[str] = None
+    confirmation_valid_until: Optional[str] = None
+
+class OfficerDecisionRequest(BaseModel):
+    applicant_id: str
+    decision: str # "APPROVE" | "REJECT" | "REQUEST_MANUAL_AUDIT"
+    officer_name: str
+    notes: str
+    business_name: Optional[str] = None
 
 OFFICER_USERS = {
     "officer": {
@@ -81,12 +129,6 @@ class RegisterRequest(BaseModel):
     password: str
     username: Optional[str] = None
 
-class OfficerDecisionRequest(BaseModel):
-    applicant_id: str
-    decision: str # "APPROVE" | "REJECT" | "REQUEST_MANUAL_AUDIT"
-    officer_name: str
-    notes: str
-
 class ConsentUploadJson(BaseModel):
     file_content: str
     filename: Optional[str] = "consent_letter.txt"
@@ -94,25 +136,8 @@ class ConsentUploadJson(BaseModel):
 
 def parse_consent_letter_text(text: str) -> Dict[str, Any]:
     """Extracts applicant reference, MSME Udyam, GSTIN, bank details, and consent token from uploaded consent letter."""
-    app_id_match = re.search(r"APP-00[1-7]", text, re.IGNORECASE)
-    app_id = app_id_match.group(0).upper() if app_id_match else None
-
-    if not app_id:
-        text_lower = text.lower()
-        if "apex dynamics" in text_lower:
-            app_id = "APP-001"
-        elif "vertex solaria" in text_lower:
-            app_id = "APP-002"
-        elif "quantum logistics" in text_lower:
-            app_id = "APP-003"
-        elif "bluesky" in text_lower:
-            app_id = "APP-004"
-        elif "starlight" in text_lower or "bakery" in text_lower:
-            app_id = "APP-005"
-        elif "milan marbles" in text_lower or "milan" in text_lower:
-            app_id = "APP-006"
-        elif "pkm constructions" in text_lower or "pkm" in text_lower:
-            app_id = "APP-007"
+    app_id_match = re.search(r"\b(APP-[A-Z0-9-]+)\b", text, re.IGNORECASE)
+    app_id = app_id_match.group(1).upper() if app_id_match else None
 
     # 1. Digital Security Token
     token_match = re.search(r"(CNS-[A-Za-z0-9\-.:+_]+)", text)
@@ -139,26 +164,20 @@ def parse_consent_letter_text(text: str) -> Dict[str, Any]:
     }
 
 async def process_consent_letter(text: str, filename: str = "consent_letter.txt", forced_applicant_id: Optional[str] = None):
-    parsed = parse_consent_letter_text(text)
-    app_id = forced_applicant_id or parsed["applicant_id"]
-    if not app_id:
-        app_id = "APP-001"
+    consent_info = parse_consent_document(text) if text.strip() else {}
+    if forced_applicant_id and not consent_info.get("applicant_id"):
+        consent_info["applicant_id"] = forced_applicant_id
 
-    app_data = next((a for a in SYNTHETIC_APPLICANTS if a["id"] == app_id), None)
-    if not app_data:
-        raise HTTPException(status_code=404, detail=f"Applicant '{app_id}' not found in registry")
-
-    active_applicant = dict(app_data)
-    if parsed["token"]:
-        active_applicant["consent_token"] = parsed["token"]
-    if parsed["udyam_number"]:
-        active_applicant["msme_udyam_number"] = parsed["udyam_number"]
-        active_applicant["registration_number"] = parsed["udyam_number"]
-    if parsed["gstin"]:
-        active_applicant["gstin"] = parsed["gstin"]
-        active_applicant["tax_id"] = parsed["gstin"]
-    if parsed["bank_account"]:
-        active_applicant["bank_account_number"] = parsed["bank_account"]
+    active_applicant = build_dynamic_application(
+        consent_info=consent_info,
+        msme_info={},
+        bank_info={},
+        has_consent_doc=bool(text.strip()),
+        has_msme_doc=False,
+        has_bank_doc=False,
+    )
+    app_id = active_applicant["id"]
+    APPLICANTS_STORE[app_id] = active_applicant
 
     result = await run_underwriting_pipeline(active_applicant)
     LATEST_RESULTS[app_id] = result
@@ -179,10 +198,10 @@ async def process_consent_letter(text: str, filename: str = "consent_letter.txt"
         "applicant_id": app_id,
         "applicant": active_applicant,
         "filename": filename,
-        "detected_token": parsed["token"],
-        "detected_udyam": parsed.get("udyam_number"),
-        "detected_gstin": parsed.get("gstin"),
-        "detected_bank_account": parsed.get("bank_account"),
+        "detected_token": consent_info.get("consent_token"),
+        "detected_udyam": consent_info.get("msme_udyam_number"),
+        "detected_gstin": consent_info.get("gstin"),
+        "detected_bank_account": consent_info.get("bank_account_number"),
         "verification": result
     }
 
@@ -276,14 +295,60 @@ async def logout():
 async def health():
     return {"status": "healthy", "service": "LenderUnderwritingAgent", "port": PORT}
 
+@app.get("/api/integrations-status")
+async def integrations_status():
+    """Returns Stage 1/2 external API integration status (Surepass MSME, Sandbox GSTIN, Banking PDF)."""
+    return get_integration_status()
+
+class IntegrationsConfigRequest(BaseModel):
+    surepass_base_url: Optional[str] = None
+    surepass_token: Optional[str] = None
+    sandbox_base_url: Optional[str] = None
+    sandbox_api_key: Optional[str] = None
+    sandbox_api_secret: Optional[str] = None
+    gemini_api_key: Optional[str] = None
+    gemini_model: Optional[str] = None
+
+@app.post("/api/integrations-config")
+async def update_integrations_config(req: IntegrationsConfigRequest):
+    """Saves API & Gemini AI keys to .env and live-syncs Ports 8000-8003 immediately."""
+    import httpx
+    status = apply_runtime_config(
+        surepass_token=req.surepass_token,
+        surepass_base_url=req.surepass_base_url,
+        sandbox_api_key=req.sandbox_api_key,
+        sandbox_api_secret=req.sandbox_api_secret,
+        sandbox_base_url=req.sandbox_base_url,
+        gemini_api_key=req.gemini_api_key,
+        gemini_model=req.gemini_model,
+        persist_to_env_file=True,
+    )
+    if req.gemini_api_key is not None or req.gemini_model is not None:
+        try:
+            policy_store.refresh_embeddings()
+        except Exception:
+            pass
+    payload = req.model_dump(exclude_none=True)
+    async with httpx.AsyncClient(timeout=3.0) as client:
+        for url in [
+            "http://127.0.0.1:8001/internal/integrations",
+            "http://127.0.0.1:8002/internal/integrations",
+            "http://127.0.0.1:8003/internal/integrations",
+        ]:
+            try:
+                await client.post(url, json=payload)
+            except Exception:
+                pass
+    return {"success": True, "status": status}
+
 @app.get("/api/applicants")
 async def get_applicants():
-    """Returns the list of 5 synthetic applicants for the demo."""
+    """Returns evaluated borrower applications stored in the active session."""
     results = []
-    for app_data in SYNTHETIC_APPLICANTS:
-        app_id = app_data["id"]
+    for app_id, app_data in APPLICANTS_STORE.items():
+        clean = {k: v for k, v in app_data.items() if not k.endswith("_b64")}
         results.append({
-            **app_data,
+            **clean,
             "has_run": app_id in LATEST_RESULTS,
             "last_recommendation": LATEST_RESULTS.get(app_id, {}).get("recommendation", "NOT_EVALUATED"),
             "risk_score": LATEST_RESULTS.get(app_id, {}).get("risk_score", None),
@@ -293,19 +358,20 @@ async def get_applicants():
 
 @app.get("/api/applicants/{applicant_id}")
 async def get_applicant(applicant_id: str):
-    app_data = next((a for a in SYNTHETIC_APPLICANTS if a["id"] == applicant_id), None)
+    app_data = APPLICANTS_STORE.get(applicant_id)
     if not app_data:
         raise HTTPException(status_code=404, detail="Applicant not found")
+    clean = {k: v for k, v in app_data.items() if not k.endswith("_b64")}
     return {
-        "applicant": app_data,
+        "applicant": clean,
         "latest_verification": LATEST_RESULTS.get(applicant_id),
         "officer_decision": OFFICER_DECISIONS.get(applicant_id)
     }
 
 @app.post("/api/verify/{applicant_id}")
 async def trigger_verification(applicant_id: str):
-    """Triggers the full multi-agent A2A verification pipeline."""
-    app_data = next((a for a in SYNTHETIC_APPLICANTS if a["id"] == applicant_id), None)
+    """Triggers verification for an existing dynamically uploaded applicant."""
+    app_data = APPLICANTS_STORE.get(applicant_id)
     if not app_data:
         raise HTTPException(status_code=404, detail="Applicant not found")
 
@@ -324,34 +390,6 @@ async def trigger_verification(applicant_id: str):
 
     return result
 
-def extract_text_from_file_bytes(content_bytes: bytes, filename: str) -> str:
-    """Extracts text content from uploaded files (.pdf, .pptx, .ppt, .txt, .json)."""
-    fn_lower = filename.lower()
-    if fn_lower.endswith(".pptx") or fn_lower.endswith(".ppt") or content_bytes.startswith(b"PK\x03\x04"):
-        try:
-            import io
-            from pptx import Presentation
-            prs = Presentation(io.BytesIO(content_bytes))
-            texts = []
-            for slide in prs.slides:
-                for shape in slide.shapes:
-                    if shape.has_text_frame:
-                        for p in shape.text_frame.paragraphs:
-                            if p.text.strip():
-                                texts.append(p.text.strip())
-            return "\n".join(texts)
-        except Exception as e:
-            raw_str = content_bytes.decode("latin1", errors="ignore")
-            tokens = re.findall(r"CNS-[A-Za-z0-9\-.:+_]+|APP-00[1-7]|UDYAM-[A-Za-z0-9-]+|[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}|[A-Z]{3,5}-[0-9]{8,14}", raw_str)
-            return "\n".join(tokens) + "\n" + raw_str
-
-    if fn_lower.endswith(".pdf") or content_bytes.startswith(b"%PDF"):
-        raw_str = content_bytes.decode("latin1", errors="ignore")
-        chunks = re.findall(r"\((.*?)\)", raw_str)
-        tokens = re.findall(r"CNS-[A-Za-z0-9\-.:+_]+|APP-00[1-7]|UDYAM-[A-Za-z0-9-]+|[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}|[A-Z]{3,5}-[0-9]{8,14}", raw_str)
-        return "\n".join(chunks) + "\n" + "\n".join(tokens) + "\n" + raw_str
-    return content_bytes.decode("utf-8", errors="ignore")
-
 @app.post("/api/upload-consent")
 async def upload_consent_file(file: UploadFile = File(...), applicant_id: Optional[str] = Form(None)):
     """Receives an uploaded borrower consent letter file (.pdf, .txt, .json) and executes multi-agent verification."""
@@ -364,210 +402,63 @@ async def upload_consent_json(payload: ConsentUploadJson):
     """Receives consent letter text or content via JSON and executes verification."""
     return await process_consent_letter(payload.file_content, filename=payload.filename or "consent_letter.txt", forced_applicant_id=payload.applicant_id)
 
-@app.get("/api/sample-consent-letters")
-async def get_sample_consent_letters():
-    """Returns list of pre-configured sample consent letters for testing."""
-    letters = []
-    if os.path.exists(SAMPLE_LETTERS_DIR):
-        for fname in sorted(os.listdir(SAMPLE_LETTERS_DIR)):
-            if fname.endswith(".txt"):
-                fpath = os.path.join(SAMPLE_LETTERS_DIR, fname)
-                with open(fpath, "r", encoding="utf-8") as f:
-                    content = f.read()
-
-                app_id_match = re.search(r"APP-00[1-7]", fname)
-                app_id = app_id_match.group(0) if app_id_match else "APP-001"
-                app_obj = next((a for a in SYNTHETIC_APPLICANTS if a["id"] == app_id), {})
-
-                outcome_desc = "Safe to Approve (All Match)"
-                if app_id == "APP-002":
-                    outcome_desc = "Do Not Approve (Revenue & Cashflow Mismatch)"
-                elif app_id == "APP-003":
-                    outcome_desc = "Do Not Approve (Expired Consent)"
-                elif app_id == "APP-004":
-                    outcome_desc = "Do Not Approve (Company Suspended)"
-                elif app_id == "APP-005":
-                    outcome_desc = "Safe to Approve (Clean Record)"
-                elif app_id == "APP-006":
-                    outcome_desc = "Safe to Approve (Clean Revenue & Solvency)"
-                elif app_id == "APP-007":
-                    outcome_desc = "Do Not Approve (Revenue Mismatch & Deficit)"
-
-                pdf_name = fname.replace(".txt", ".pdf")
-                letters.append({
-                    "applicant_id": app_id,
-                    "business_name": app_obj.get("business_name", app_id),
-                    "filename": fname,
-                    "pdf_filename": pdf_name,
-                    "pdf_url": f"/api/sample-pdf/{pdf_name}",
-                    "label": f"{app_obj.get('business_name', app_id)} — {outcome_desc}",
-                    "outcome_desc": outcome_desc,
-                    "content": content
-                })
-    return letters
-
-@app.get("/api/sample-pdf/{filename}")
-async def get_sample_pdf(filename: str):
-    """Download a generated sample PDF consent letter."""
-    clean_name = os.path.basename(filename)
-    fpath = os.path.join(SAMPLE_LETTERS_DIR, clean_name)
-    if not os.path.exists(fpath):
-        raise HTTPException(status_code=404, detail="PDF sample not found")
-    return FileResponse(fpath, media_type="application/pdf", filename=clean_name)
-
-@app.get("/api/sample-3-portals")
-async def get_sample_3_portals():
-    """Returns real and fake sample documents for all 3 portals."""
-    categories = {
-        "consent_forms": {
-            "real_txt": "real_consent_form_Apex_Dynamics.txt",
-            "real_pdf": "real_consent_form_Apex_Dynamics.pdf",
-            "fake_txt": "fake_consent_form_Expired_Revoked.txt",
-            "fake_pdf": "fake_consent_form_Expired_Revoked.pdf",
-            "title_real": "Real Consent Form (Apex Dynamics)",
-            "title_fake": "Fake Consent Form (Expired & Revoked Token)"
-        },
-        "msme_certificates": {
-            "real_txt": "real_msme_certificate_Apex_Dynamics.txt",
-            "real_pdf": "real_msme_certificate_Apex_Dynamics.pdf",
-            "fake_txt": "fake_msme_certificate_Suspended_Entity.txt",
-            "fake_pdf": "fake_msme_certificate_Suspended_Entity.pdf",
-            "title_real": "Real MSME Certificate (Active Udyam - DL)",
-            "title_fake": "Fake MSME Certificate (Suspended Entity - MH)"
-        },
-        "bank_statements": {
-            "real_txt": "real_bank_statement_HDFC_Apex_Dynamics.txt",
-            "real_pdf": "real_bank_statement_HDFC_Apex_Dynamics.pdf",
-            "fake_txt": "fake_bank_statement_Forged_Inflows.txt",
-            "fake_pdf": "fake_bank_statement_Forged_Inflows.pdf",
-            "title_real": "Real Bank Statement (HDFC Bank ₹51.5L Inflows, Clean)",
-            "title_fake": "Fake Bank Statement (Forged ₹65.0L Inflows, 3 Bounces)"
-        }
-    }
-
-    result = {}
-    for cat_key, meta in categories.items():
-        cat_dir = os.path.join(SAMPLE_DOCS_DIR, cat_key)
-        real_content = ""
-        fake_content = ""
-
-        real_txt_path = os.path.join(cat_dir, meta["real_txt"])
-        if os.path.exists(real_txt_path):
-            with open(real_txt_path, "r", encoding="utf-8") as f:
-                real_content = f.read()
-
-        fake_txt_path = os.path.join(cat_dir, meta["fake_txt"])
-        if os.path.exists(fake_txt_path):
-            with open(fake_txt_path, "r", encoding="utf-8") as f:
-                fake_content = f.read()
-
-        result[cat_key] = {
-            "real": {
-                "title": meta["title_real"],
-                "filename": meta["real_txt"],
-                "pdf_filename": meta["real_pdf"],
-                "pdf_url": f"/api/download-doc/{cat_key}/{meta['real_pdf']}",
-                "content": real_content,
-                "is_fake": False
-            },
-            "fake": {
-                "title": meta["title_fake"],
-                "filename": meta["fake_txt"],
-                "pdf_filename": meta["fake_pdf"],
-                "pdf_url": f"/api/download-doc/{cat_key}/{meta['fake_pdf']}",
-                "content": fake_content,
-                "is_fake": True
-            }
-        }
-    return result
-
-@app.get("/api/download-doc/{category}/{filename}")
-async def download_doc(category: str, filename: str):
-    """Download a generated sample PDF or TXT document across the 3 portals."""
-    clean_cat = os.path.basename(category)
-    clean_name = os.path.basename(filename)
-    fpath = os.path.join(SAMPLE_DOCS_DIR, clean_cat, clean_name)
-    if not os.path.exists(fpath):
-        raise HTTPException(status_code=404, detail="Requested document not found")
-    media_type = "application/pdf" if clean_name.lower().endswith(".pdf") else "text/plain"
-    return FileResponse(fpath, media_type=media_type, filename=clean_name)
-
-@app.get("/api/download-fake-ppt")
-async def download_fake_ppt():
-    """Download the complete Fake Loan Application presentation (.pptx)."""
-    fpath = os.path.join(SAMPLE_DOCS_DIR, "ppt_files", "fake_loan_application_package.pptx")
-    if not os.path.exists(fpath):
-        raise HTTPException(status_code=404, detail="Fake PPT file not found")
-    return FileResponse(
-        fpath,
-        media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
-        filename="fake_loan_application_package.pptx"
-    )
-
-@app.get("/api/download-ppt/{filename}")
-async def download_ppt(filename: str):
-    """Download any sample PPT presentation (.pptx)."""
-    clean_name = os.path.basename(filename)
-    fpath = os.path.join(SAMPLE_DOCS_DIR, "ppt_files", clean_name)
-    if not os.path.exists(fpath):
-        raise HTTPException(status_code=404, detail="PPT file not found")
-    return FileResponse(
-        fpath,
-        media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
-        filename=clean_name
-    )
-
 @app.post("/api/verify-3-portals")
 async def verify_3_portals(payload: Verify3PortalsJson):
     """
-    Executes 4-Step Multi-Agent Cross-Verification over the 3 Portals:
-    1. Consent Form (Digital Security Token)
+    Executes 4-Step Multi-Agent Cross-Verification dynamically from user-provided documents:
+    1. Consent Form (Digital Security Token & Claims)
     2. MSME Certificate (Company Registry - Port 8002)
     3. Bank Statement (Accountants & Banking - Port 8003)
-    Cross-checks with Tax Records (Port 8001) and executes Consistency Agent's Final Test.
+    4. Tax Records & GSTIN Validation (Port 8001) + Consistency Agent Cross-Check.
     """
-    app_id = payload.applicant_id or "APP-001"
-    base_app = next((a for a in SYNTHETIC_APPLICANTS if a["id"] == app_id), SYNTHETIC_APPLICANTS[0])
-    active_app = dict(base_app)
-
-    # 1. Process Portal 1: Consent Form
     consent_text = payload.consent_content or ""
-    if payload.consent_is_fake or "REVOKED" in consent_text or "EXPIRED" in consent_text:
-        active_app["consent_token"] = "CNS-APP-001.REVOKED.EXPIRED.UNAUTHORIZED-1700000000"
-    else:
-        token_m = re.search(r"(CNS-[A-Za-z0-9\-.:+_]+)", consent_text)
-        if token_m:
-            active_app["consent_token"] = token_m.group(1)
-
-    # 2. Process Portal 2: MSME Certificate
     msme_text = payload.msme_content or ""
-    if payload.msme_is_fake or "SUSPENDED" in msme_text or "UDYAM-MH-02-0099412" in msme_text:
-        active_app["msme_udyam_number"] = "UDYAM-MH-02-0099412"
-        active_app["registration_number"] = "UDYAM-MH-02-0099412"
-        active_app["stated_entity_status"] = "ACTIVE" # Borrower claims ACTIVE, but official registry attests SUSPENDED!
-    else:
-        udyam_m = re.search(r"(UDYAM-[A-Z]{2}-[0-9]{2}-[0-9]{7})", msme_text)
-        if udyam_m:
-            active_app["msme_udyam_number"] = udyam_m.group(1)
-            active_app["registration_number"] = udyam_m.group(1)
-
-    # 3. Process Portal 3: Bank Statement
     bank_text = payload.bank_content or ""
-    if payload.bank_is_fake or "Forged Inflows" in bank_text or "65,00,000" in bank_text or "HDFC-9918273645" in bank_text:
-        active_app["bank_account_number"] = "HDFC-9918273645"
-        active_app["stated_annual_revenue"] = 6500000.00 # Forged revenue claim
-        active_app["claimed_bank_credits"] = 6500000.00
-        active_app["stated_operating_cashflow"] = "POSITIVE" # Claims positive, but account has 3 bounces & negative cashflow!
-    else:
-        acc_m = re.search(r"\b([A-Z]{3,5}-[0-9]{8,14})\b", bank_text)
-        if acc_m:
-            active_app["bank_account_number"] = acc_m.group(1)
-        else:
-            active_app["bank_account_number"] = "HDFC-0019284711"
-        active_app["stated_annual_revenue"] = 5000000.00
-        active_app["claimed_gst_turnover"] = 5000000.00
-        active_app["claimed_bank_credits"] = 5000000.00
-        active_app["stated_operating_cashflow"] = "POSITIVE"
+
+    has_consent = bool(consent_text.strip())
+    has_msme = bool(msme_text.strip())
+    has_bank = bool(bank_text.strip())
+
+    # If user uploaded a combined package in consent_file (e.g. a multi-slide PPTX), extract MSME/Bank parts too
+    if has_consent and not has_msme and "UDYAM-" in consent_text.upper():
+        msme_text = consent_text
+        has_msme = True
+    if has_consent and not has_bank and ("INFLOWS" in consent_text.upper() or "CREDITS" in consent_text.upper() or "BANK STATEMENT" in consent_text.upper()):
+        bank_text = consent_text
+        has_bank = True
+
+    consent_info = parse_consent_document(consent_text) if has_consent else {}
+    msme_info = parse_msme_document(msme_text) if has_msme else {}
+    bank_info = parse_bank_document(bank_text) if has_bank else {}
+    conf_text = payload.confirmation_content or ""
+    has_conf = bool(conf_text.strip())
+    conf_info = analyze_govt_confirmation_letter(conf_text.encode("utf-8"), "confirmation_letter.txt") if has_conf else {}
+
+    if payload.applicant_id and not consent_info.get("applicant_id"):
+        consent_info["applicant_id"] = payload.applicant_id
+
+    if payload.consent_is_fake:
+        consent_info["revoked_or_expired"] = True
+    if payload.msme_is_fake and has_msme:
+        msme_info["status"] = "SUSPENDED"
+        msme_info["standing"] = "DEREGISTERED_DELINQUENT"
+    if payload.bank_is_fake and has_bank:
+        bank_info["operating_cash_flow"] = "NEGATIVE"
+        bank_info["cpa_opinion"] = "ADVERSE_DISCREPANCY_DETECTED"
+        bank_info["inward_cheque_bounces"] = max(int(bank_info.get("inward_cheque_bounces", 0) or 0), 3)
+
+    active_app = build_dynamic_application(
+        consent_info=consent_info,
+        msme_info=msme_info,
+        bank_info=bank_info,
+        has_consent_doc=has_consent,
+        has_msme_doc=has_msme,
+        has_bank_doc=has_bank,
+        confirmation_info=conf_info,
+        has_confirmation_doc=has_conf,
+    )
+
+    APPLICANTS_STORE[active_app["id"]] = active_app
 
     # Execute LangGraph Multi-Agent Verification Pipeline
     result = await run_underwriting_pipeline(active_app)
@@ -581,59 +472,234 @@ async def verify_3_portals(payload: Verify3PortalsJson):
         "recommendation": result["recommendation"],
         "risk_score": result["risk_score"],
         "mismatches_count": len(result["mismatches"]),
-        "consent_fake": payload.consent_is_fake,
-        "msme_fake": payload.msme_is_fake,
-        "bank_fake": payload.bank_is_fake
     })
 
     return {
         "success": True,
         "applicant_id": active_app["id"],
         "applicant": active_app,
-        "portal_flags": {
-            "consent_is_fake": payload.consent_is_fake,
-            "msme_is_fake": payload.msme_is_fake,
-            "bank_is_fake": payload.bank_is_fake
+        "extracted_inputs": {
+            "consent": consent_info,
+            "msme": msme_info,
+            "bank": bank_info,
         },
         "verification": result
     }
 
+@app.post("/api/upload-4-portals")
 @app.post("/api/upload-3-portals")
 async def upload_3_portals(
     consent_file: Optional[UploadFile] = File(None),
     msme_file: Optional[UploadFile] = File(None),
     bank_file: Optional[UploadFile] = File(None),
-    applicant_id: Optional[str] = Form("APP-001")
+    confirmation_file: Optional[UploadFile] = File(None),
+    applicant_id: Optional[str] = Form(None)
 ):
-    """Accepts uploaded files for any or all of the 3 portals and executes multi-agent verification."""
+    """Accepts uploaded files for all 4 portals (Consent, MSME PDF/Image, Bank Statement PDF, Bank Confirmation Letter) and dispatches over A2A."""
     consent_text = ""
     msme_text = ""
     bank_text = ""
+    msme_bytes: Optional[bytes] = None
+    bank_bytes: Optional[bytes] = None
+    conf_bytes: Optional[bytes] = None
 
     if consent_file:
         b = await consent_file.read()
         consent_text = extract_text_from_file_bytes(b, consent_file.filename or "")
     if msme_file:
-        b = await msme_file.read()
-        msme_text = extract_text_from_file_bytes(b, msme_file.filename or "")
+        msme_bytes = await msme_file.read()
+        msme_text = extract_text_from_file_bytes(msme_bytes, msme_file.filename or "")
     if bank_file:
-        b = await bank_file.read()
-        bank_text = extract_text_from_file_bytes(b, bank_file.filename or "")
+        bank_bytes = await bank_file.read()
+        bank_text = extract_text_from_file_bytes(bank_bytes, bank_file.filename or "")
+    if confirmation_file:
+        conf_bytes = await confirmation_file.read()
 
-    consent_fake = ("REVOKED" in consent_text or "EXPIRED" in consent_text or "fake" in (consent_file.filename or "").lower()) if consent_file else False
-    msme_fake = ("SUSPENDED" in msme_text or "0099412" in msme_text or "fake" in (msme_file.filename or "").lower()) if msme_file else False
-    bank_fake = ("Forged" in bank_text or "65,00,000" in bank_text or "9918273645" in bank_text or "fake" in (bank_file.filename or "").lower()) if bank_file else False
+    has_consent = bool(consent_text.strip())
+    has_msme = bool(msme_bytes)
+    has_bank = bool(bank_bytes)
+    has_conf = bool(conf_bytes)
 
-    payload = Verify3PortalsJson(
-        consent_content=consent_text,
-        msme_content=msme_text,
-        bank_content=bank_text,
-        consent_is_fake=consent_fake,
-        msme_is_fake=msme_fake,
-        bank_is_fake=bank_fake,
-        applicant_id=applicant_id or "APP-001"
+    # Handle multi-slide package uploaded into consent_file when other slots are blank
+    if has_consent and not has_msme and "UDYAM-" in consent_text.upper():
+        msme_text = consent_text
+        has_msme = True
+    if has_consent and not has_bank and ("INFLOWS" in consent_text.upper() or "CREDITS" in consent_text.upper() or "BANK STATEMENT" in consent_text.upper()):
+        bank_text = consent_text
+        has_bank = True
+
+    consent_info = parse_consent_document(consent_text) if has_consent else {}
+    msme_info = analyze_msme_certificate(msme_bytes, msme_file.filename or "msme.pdf") if msme_bytes else (parse_msme_document(msme_text) if has_msme else {})
+    bank_info = analyze_bank_statement_pdf(bank_bytes, bank_file.filename or "bank.pdf") if bank_bytes else (parse_bank_document(bank_text) if has_bank else {})
+    conf_info = analyze_govt_confirmation_letter(conf_bytes, confirmation_file.filename or "confirmation.pdf") if conf_bytes else {}
+
+    if applicant_id and not consent_info.get("applicant_id"):
+        consent_info["applicant_id"] = applicant_id
+
+    active_app = build_dynamic_application(
+        consent_info=consent_info,
+        msme_info=msme_info,
+        bank_info=bank_info,
+        has_consent_doc=has_consent,
+        has_msme_doc=has_msme,
+        has_bank_doc=has_bank,
+        confirmation_info=conf_info,
+        has_confirmation_doc=has_conf,
     )
-    return await verify_3_portals(payload)
+
+    # Pass binary payloads cleanly so Ports 8002 and 8003 perform genuine independent checks
+    if msme_bytes and msme_file:
+        active_app["msme_document_b64"] = base64.b64encode(msme_bytes).decode("ascii")
+        active_app["msme_filename"] = msme_file.filename or "msme_certificate.pdf"
+    if bank_bytes and bank_file:
+        active_app["bank_document_b64"] = base64.b64encode(bank_bytes).decode("ascii")
+        active_app["bank_filename"] = bank_file.filename or "bank_statement.pdf"
+
+    APPLICANTS_STORE[active_app["id"]] = active_app
+
+    result = await run_underwriting_pipeline(active_app)
+    LATEST_RESULTS[active_app["id"]] = result
+
+    AUDIT_LOGS.append({
+        "timestamp": time.time(),
+        "type": "A2A_4_PORTALS_VERIFICATION_COMPLETED",
+        "applicant_id": active_app["id"],
+        "business_name": active_app["business_name"],
+        "recommendation": result["recommendation"],
+        "risk_score": result["risk_score"],
+        "mismatches_count": len(result["mismatches"]),
+    })
+
+    # Strip large base64 blobs from returned applicant object
+    clean_applicant = {k: v for k, v in active_app.items() if not k.endswith("_b64")}
+
+    return {
+        "success": True,
+        "applicant_id": active_app["id"],
+        "applicant": clean_applicant,
+        "extracted_inputs": {
+            "consent": consent_info,
+            "msme": msme_info,
+            "bank": bank_info,
+            "confirmation": conf_info,
+        },
+        "verification": result
+    }
+
+@app.post("/api/verify-manual-input")
+async def verify_manual_input(req: ManualLoanInputRequest):
+    """Executes multi-agent verification directly from user-entered manual inputs."""
+    claimed_rev = parse_currency_amount(req.claimed_annual_revenue)
+    official_gst = parse_currency_amount(req.official_gst_sales) if req.official_gst_sales not in (None, "") else 0.0
+    bank_credits = parse_currency_amount(req.bank_total_credits)
+
+    is_revoked = req.consent_status.strip().upper() in ("EXPIRED", "REVOKED", "INVALID", "DENIED")
+    raw_token = (req.consent_token or "").strip()
+
+    consent_info = {
+        "applicant_id": (req.applicant_id or "").strip() or None,
+        "business_name": req.business_name.strip(),
+        "token": raw_token if raw_token.startswith("CNS-") else None,
+        "revoked_or_expired": is_revoked or ("REVOKED" in raw_token.upper()) or ("EXPIRED" in raw_token.upper()),
+        "udyam_number": req.msme_udyam_number.strip().upper(),
+        "gstin": req.gstin.strip().upper(),
+        "bank_account": req.bank_account_number.strip(),
+        "bank_name": req.bank_name.strip() or "Commercial Bank",
+        "stated_annual_revenue": claimed_rev,
+        "claimed_gst_turnover": claimed_rev,
+        "claimed_bank_credits": claimed_rev,
+        "official_gst_sales": official_gst,
+        "stated_entity_status": "ACTIVE",
+        "stated_operating_cashflow": req.stated_operating_cashflow.strip().upper() or "POSITIVE",
+    }
+
+    msme_status_upper = req.msme_status.strip().upper()
+    is_msme_suspended = msme_status_upper in ("SUSPENDED", "CANCELLED", "INACTIVE", "DEREGISTERED")
+    msme_info = {
+        "udyam_number": req.msme_udyam_number.strip().upper(),
+        "legal_name": (req.msme_enterprise_name or req.business_name).strip(),
+        "enterprise_type": req.msme_enterprise_type.strip().upper() or "SMALL",
+        "major_activity": req.msme_major_activity.strip().upper() or "MANUFACTURING",
+        "state_jurisdiction": "India",
+        "date_of_incorporation": "2020-01-01",
+        "status": "SUSPENDED" if is_msme_suspended else "ACTIVE",
+        "standing": "DEREGISTERED_DELINQUENT" if is_msme_suspended else "GOOD_STANDING",
+    }
+
+    cf_upper = req.operating_cash_flow.strip().upper()
+    bounces = int(req.inward_cheque_bounces or 0)
+    bank_info = {
+        "bank_name": req.bank_name.strip() or "Commercial Bank",
+        "account_number": req.bank_account_number.strip(),
+        "account_holder_name": (req.bank_account_holder or req.business_name).strip(),
+        "verified_bank_total_credits": bank_credits,
+        "verified_bank_total_debits": 0.0,
+        "average_bank_balance": 0.0,
+        "inward_cheque_bounces": bounces,
+        "operating_cash_flow": "NEGATIVE" if cf_upper == "NEGATIVE" else "POSITIVE",
+        "cpa_opinion": "ADVERSE_DISCREPANCY_DETECTED" if (cf_upper == "NEGATIVE" or bounces >= 3) else "UNQUALIFIED_CLEAN",
+    }
+
+    has_conf_input = bool(
+        (req.confirmation_bank_account and req.confirmation_bank_account.strip())
+        or (req.confirmation_valid_until and req.confirmation_valid_until.strip())
+        or (req.confirmation_issue_date and req.confirmation_issue_date.strip())
+    )
+    conf_info = {}
+    if has_conf_input:
+        win = validate_4_day_confirmation_window(
+            req.confirmation_issue_date or "",
+            req.confirmation_valid_until or "",
+        )
+        conf_acc = (req.confirmation_bank_account or "").strip().upper()
+        masked_c = "NOT_PROVIDED" if not conf_acc else (f"XXXX-{conf_acc.split('-')[-1]}" if "-" in conf_acc else f"XXXX-{conf_acc[-4:]}")
+        conf_info = {
+            "document_provided": True,
+            "authority": (req.confirmation_authority or f"{req.bank_name.strip() or 'Issuing Bank'} Confirmation Desk").strip(),
+            "account_holder_name": (req.confirmation_holder_name or req.business_name).strip(),
+            "bank_name": req.bank_name.strip() or "Commercial Bank",
+            "bank_account_number": conf_acc,
+            "bank_account_masked": masked_c,
+            "issue_date": win["issue_date"],
+            "valid_until": win["valid_until"],
+            "days_remaining": win["days_remaining"],
+            "date_valid_4_days": win["date_valid_4_days"],
+            "validity_reason": win["reason"],
+            "tampering_indicators": [],
+            "verification_status": win["status"],
+        }
+
+    active_app = build_dynamic_application(
+        consent_info=consent_info,
+        msme_info=msme_info,
+        bank_info=bank_info,
+        has_consent_doc=True,
+        has_msme_doc=True,
+        has_bank_doc=True,
+        confirmation_info=conf_info,
+        has_confirmation_doc=has_conf_input,
+    )
+    APPLICANTS_STORE[active_app["id"]] = active_app
+
+    result = await run_underwriting_pipeline(active_app)
+    LATEST_RESULTS[active_app["id"]] = result
+
+    AUDIT_LOGS.append({
+        "timestamp": time.time(),
+        "type": "A2A_MANUAL_INPUT_VERIFICATION_COMPLETED",
+        "applicant_id": active_app["id"],
+        "business_name": active_app["business_name"],
+        "recommendation": result["recommendation"],
+        "risk_score": result["risk_score"],
+        "mismatches_count": len(result["mismatches"]),
+    })
+
+    return {
+        "success": True,
+        "applicant_id": active_app["id"],
+        "applicant": active_app,
+        "verification": result,
+    }
 
 @app.get("/api/agent-cards")
 async def get_agent_cards():
@@ -657,13 +723,12 @@ async def get_trace_detail(trace_id: str):
 @app.post("/api/officer-decision")
 async def submit_officer_decision(dec: OfficerDecisionRequest):
     """Submits the final human loan officer credit decision."""
-    app_data = next((a for a in SYNTHETIC_APPLICANTS if a["id"] == dec.applicant_id), None)
-    if not app_data:
-        raise HTTPException(status_code=404, detail="Applicant not found")
+    app_data = APPLICANTS_STORE.get(dec.applicant_id)
+    business_name = dec.business_name or (app_data["business_name"] if app_data else dec.applicant_id)
 
     decision_record = {
         "applicant_id": dec.applicant_id,
-        "business_name": app_data["business_name"],
+        "business_name": business_name,
         "decision": dec.decision,
         "officer_name": dec.officer_name,
         "notes": dec.notes,

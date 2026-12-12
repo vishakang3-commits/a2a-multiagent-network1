@@ -1,101 +1,99 @@
-# A2A Cross-Bank Loan Document Verification Network
+# A2A Cross-Bank Loan Underwriting & Document Verification Network
 
-An end-to-end multi-agent system coordinating independent agents over the **A2A (Agent-to-Agent) Protocol** for privacy-preserving, zero-leakage commercial loan underwriting. Built for high-difficulty hackathons, enterprise portfolios, and production credit systems.
-
----
-
-## 📌 Executive Summary & Resume Bullets
-
-> **Resume Bullet:**  
-> *Built a cross-institution loan verification network in which lender and institution agents communicate over the A2A protocol, disclose only consented minimal facts as task artifacts, and flag application mismatches via LangGraph and Qdrant for loan officer review.*
-
-- **Problem:** When small businesses apply for commercial credit, proof of income, corporate registration, and audited accounts are locked across disparate institutions. Verification historically relies on manual emails and unredacted document leaks taking 2–4 weeks.
-- **Solution:** Each institution runs an autonomous A2A service with an **Agent Card** (`/.well-known/agent.json`). The lender underwriting agent discovers these services, checks digital consent tokens, delegates verification tasks naming strictly minimal parameters, and processes signed **Task Artifacts** with zero raw data exposure.
-- **Key Breakthrough:** Privacy-preserving selective disclosure. Institutions attest to income brackets and good standing without disclosing raw balance sheets, tax returns, or owner identifiers.
+A federated multi-agent commercial loan verification system built with **4 independent FastAPI A2A microservices**, **LangGraph**, **Qdrant**, **Langfuse**, **Sandbox GSTIN API**, **PyMuPDF + OpenCV QR + OCR inspection**, and **pdfplumber** bank statement analysis.
 
 ---
 
-## 🛠️ Architecture & Tech Stack
-
-| Layer | Technology | Role |
-|---|---|---|
-| **Agent Protocol** | A2A Protocol Standard | Dynamic Agent Cards (`/.well-known/agent.json`), Tasks, Task Artifacts, HMAC Signatures |
-| **Multi-Agent Orchestrator** | **LangGraph** | Directed state machine coordinating discovery, task delegation, artifact collection, and consistency mismatch analysis |
-| **Microservice Backend** | **FastAPI + Uvicorn** | 4 independent agents running on dedicated local ports |
-| **Vector Database** | **Qdrant** | In-memory semantic policy store for credit risk guidelines & compliance retrieval |
-| **Observability** | **Langfuse** | Distributed traces, span latencies, and multi-agent audit logging |
-| **User Interface** | Modern Vanilla HTML5/CSS3/ES6 | Glassmorphic dark-mode dashboard, animated network topology, artifact inspector, loan officer console |
-
----
-
-## 🌐 The 4 Federated A2A Agents
+## Architecture Overview
 
 ```
-                        ┌──────────────────────────────────────────────┐
-                        │   Lender Underwriting Agent (Port :8000)     │
-                        │      LangGraph Orchestrator & UI Console     │
-                        └───────┬──────────────┬──────────────┬────────┘
-                                │              │              │
-                   A2A Protocol │              │              │
-                                ▼              ▼              ▼
-                 ┌──────────────────┐ ┌──────────────────┐ ┌──────────────────┐
-                 │Tax Records Office│ │ Company Registry │ │Accountants' Firm │
-                 │   (Port :8001)   │ │   (Port :8002)   │ │   (Port :8003)   │
-                 └──────────────────┘ └──────────────────┘ └──────────────────┘
+                     ┌───────────────────────────────────────────────────┐
+                     │     Lender Underwriting Agent (Port :8000)        │
+                     │   LangGraph Orchestrator • Web Console • Qdrant   │
+                     └─────────┬───────────────┬───────────────┬─────────┘
+                               │ A2A Protocol  │               │
+                               ▼               ▼               ▼
+              ┌────────────────────┐ ┌──────────────────┐ ┌──────────────────────┐
+              │  GST / Tax Agent   │ │ MSME Udyam Agent │ │ Banking / CPA Agent  │
+              │    (Port :8001)    │ │   (Port :8002)   │ │     (Port :8003)     │
+              │ Sandbox GSTIN API  │ │ PDF/Image/QR/OCR │ │ PDF Tx & Forensics   │
+              └────────────────────┘ └──────────────────┘ └──────────────────────┘
 ```
 
-1. **Lender Underwriting Agent (`http://localhost:8000`)**
-   - Polls federated seeds to discover Agent Cards.
-   - Executes LangGraph pipeline: Discovery → Task Dispatch → Artifact Collection → Consistency Analysis.
-   - Integrates Qdrant for policy matching and Langfuse for distributed tracing.
-   - Hosts the interactive Loan Officer Review Console.
-
-2. **Tax Records Office Agent (`http://localhost:8001`)**
-   - Holds private IRS / state tax return records.
-   - Declares skills: `verify_revenue_bracket`, `verify_tax_filing_status`.
-   - **Selective Disclosure:** Discloses income bracket (`$150k - $200k`) rather than exact gross receipts (`$178,200.00`).
-
-3. **Company Registry Agent (`http://localhost:8002`)**
-   - Holds Secretary of State corporate registration charters.
-   - Declares skill: `verify_corporate_standing`.
-   - Discloses charter standing, formation date, and active/suspended status.
-
-4. **Accountants' Firm Agent (`http://localhost:8003`)**
-   - Holds certified CPA financial ledgers.
-   - Declares skill: `verify_financial_solvency`.
-   - Attests to operating cash flow (Positive/Negative) and audit opinions without releasing raw general ledgers.
+### Preserved A2A Guarantees
+- **Agent Discovery**: Polls `/.well-known/agent.json` on Ports `8001`, `8002`, and `8003`.
+- **Async Task Lifecycle**: `POST /a2a/tasks` dispatch and `GET /a2a/tasks/{task_id}` polling.
+- **Consent Enforcement**: Cryptographic token structure, expiry, applicant match, and scope validation (`tax:gst:filings`, `registry:msme:udyam`, `cpa:bank:statement`).
+- **HMAC-SHA256 Integrity**: Artifacts signed by issuer keys and verified on collection.
+- **Selective Disclosure**: Confidential transaction rows and promoter identifiers withheld from disclosed artifacts.
 
 ---
 
-## 🧪 5 Synthetic Applicant Scenarios
+## Verification Capabilities & Standardized Statuses
 
-1. **`APP-001`: Apex Dynamics LLC (Clean Match / Recommended Approval)**
-   - Stated revenue: $500,000. Verified tax bracket: $450k–$550k. Charter active. Clean audit.
-2. **`APP-002`: Vertex Solaria Inc. (Flagged Income Inflation Mismatch)**
-   - Stated revenue: $650,000. Real tax records: $150k–$200k. Accountant confirms negative operating cash flow. Flagged as **CRITICAL INFLATION**!
-3. **`APP-003`: Quantum Logistics Ltd. (Consent Authorization Failure)**
-   - Consent token is expired/revoked. Tax authority denies task with `CONSENT_REJECTED`.
-4. **`APP-004`: BlueSky Innovations Inc. (Corporate Charter Suspended Fraud)**
-   - Stated entity is active Delaware corp. Registrar reveals status is `SUSPENDED / DELINQUENT`.
-5. **`APP-005`: Starlight Artisan Bakery (Micro-Business Standard Tier)**
-   - Small business with modest turnover; corroborated across all checks.
+Every agent outputs one of six honest verification statuses:
+
+| Status | Meaning |
+|---|---|
+| `LIVE_VERIFIED` | Verified via an authorized live production API |
+| `SANDBOX_VERIFIED` | Verified using Sandbox.co.in GSTIN compliance API / test ledger |
+| `DOCUMENT_CHECKED` | Document extraction, QR allowlist / PDF consistency checks passed |
+| `MANUAL_REVIEW` | Human verification required (tampering alerts, missing QR, or no live API) |
+| `FAILED` | Validation failed (invalid GSTIN/Udyam, suspended entity, QR mismatch) |
+| `UNAVAILABLE` | External verification API unavailable, unconfigured, or timed out |
+
+### 1. GST Verification Agent (Port 8001)
+- Validates 15-character Indian GSTIN syntax prior to API calls.
+- Queries configured **Sandbox.co.in GSTIN API** (`SANDBOX_API_KEY`, `SANDBOX_API_SECRET`) for legal/trade name, state, registration date, and status.
+- Explicitly marks `gstr1_gstr3b_verified = False` and `turnover_verified = False` for basic GSTIN lookups (never fabricates turnover figures).
+
+### 2. MSME / Udyam Verification Agent (Port 8002)
+- Accepts **PDF and Image** certificates (`.pdf`, `.png`, `.jpg`, `.jpeg`, `.webp`).
+- Extracts visible text via **PyMuPDF (`fitz`)** + optional **Tesseract OCR** (`pytesseract`).
+- Detects and decodes QR codes using **OpenCV** (`QRCodeDetector`) across rendered pages & embedded images.
+- Validates QR URL hostnames against an explicit Indian Government domain allowlist (`udyamregistration.gov.in`, `msme.gov.in`, `apisetu.gov.in`, `digilocker.gov.in`).
+- Inspects PDF metadata, creation vs modification dates, fonts, and overlapping blocks for tampering indicators.
+- Never treats QR decoding or PDF inspection as proof of live registration (`DOCUMENT_CHECKED` / `MANUAL_REVIEW` when live Udyam API is unavailable).
+
+### 3. Banking / Accountant Agent (Port 8003)
+- Fully document-based **pdfplumber + PyMuPDF** analysis of borrower-uploaded bank statement PDFs (no bank API dependency).
+- Extracts transaction lines (`date`, `description`, `debit`, `credit`, `balance`), total credits/debits, monthly cash flow, average monthly credits, average balance, inward cheque bounces, unusual transactions, and non-revenue inflows (loan disbursements, self/owner transfers).
+- Masks account numbers (`XXXX-...`) and inspects PDF forensics. Explicitly sets `bank_origin_authenticated = False`.
+
+### 4. Lender Underwriting Agent (Port 8000)
+- Separates **Document Authenticity**, **Cross-Agent Data Consistency**, and **Live Verification Coverage**.
+- Generates a Risk Score (`0–100`) and conservative final result:
+  - `RECOMMEND_APPROVAL` (only when live authorized checks verify all sources cleanly)
+  - `FLAGGED_FOR_LOAN_OFFICER_REVIEW` (when live APIs are missing/inconclusive or non-critical warnings exist)
+  - `REJECTED` (critical discrepancies, invalid/cancelled GSTIN, QR domain/data tampering, suspended MSME, severe income inflation, consent failure)
 
 ---
 
-## 🚀 How to Run the Network
+## Setup & Running
 
-### 1. Launch the Multi-Agent Cluster
+### 1. Install Dependencies
+```bash
+pip install -r requirements.txt
+```
+
+### 2. Configure `.env` (Never Commit Keys)
+```ini
+SUREPASS_BASE_URL=https://kyc-api.surepass.io
+SUREPASS_API_TOKEN=
+
+SANDBOX_BASE_URL=https://test-api.sandbox.co.in
+SANDBOX_API_KEY=your_sandbox_key
+SANDBOX_API_SECRET=your_sandbox_secret
+```
+*(Or click **`⚙️ API Keys`** in the top right of the web portal.)*
+
+### 3. Start All 4 Agents
 ```bash
 python run_network.py
 ```
-This boots all four services simultaneously, waits for health checks, and federates the network.
+Open **[http://localhost:8000](http://localhost:8000)**.
 
-### 2. Access the Dashboard
-Open your browser to:
-**`http://localhost:8000`**
-
-### 3. Inspect A2A Agent Cards
-- Tax Records: `http://localhost:8001/.well-known/agent.json`
-- Company Registry: `http://localhost:8002/.well-known/agent.json`
-- Accountants' Firm: `http://localhost:8003/.well-known/agent.json`
-
+### 4. Run Automated Tests
+```bash
+python test_network.py
+```

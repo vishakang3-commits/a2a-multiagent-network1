@@ -7,23 +7,29 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/style.css?v=20261105_05">
+    <link rel="stylesheet" href="/static/style.css?v=20261212_09">
     <style>
     /* =========================================================
-       3-PORTAL LOAN VERIFICATION SYSTEM (Screenshot 2 Minimal Design)
+       4-PORTAL LOAN VERIFICATION SYSTEM
     ========================================================= */
     .portals-three-grid {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 18px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
         margin-bottom: 22px;
     }
-    @media (max-width: 900px) {
+    @media (max-width: 1100px) {
+        .portals-three-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    @media (max-width: 680px) {
         .portals-three-grid {
             grid-template-columns: 1fr;
         }
     }
     .portal-box {
+        min-width: 0;
         background: #ffffff;
         border: 1px solid #e2e8f0;
         border-radius: 12px;
@@ -177,97 +183,75 @@
         color: #dc2626;
         background: rgba(220, 38, 38, 0.1);
     }
-    .sample-pills-container {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
+    .input-mode-tabs {
+        display: inline-flex;
+        background: #f1f5f9;
+        padding: 4px;
         border-radius: 10px;
-        padding: 14px 18px;
-        margin-bottom: 20px;
+        gap: 4px;
+        margin-bottom: 18px;
+        border: 1px solid #e2e8f0;
     }
-    .sample-pills-title {
+    .mode-tab-btn {
+        border: none;
+        background: transparent;
+        padding: 8px 16px;
+        border-radius: 7px;
         font-size: 0.82rem;
         font-weight: 600;
         color: #475569;
-        margin-bottom: 10px;
+        cursor: pointer;
+        transition: all 0.15s ease;
     }
-    .sample-pills-row {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 8px;
-    }
-    .sample-row-tag {
-        font-size: 0.78rem;
-        font-weight: 700;
-        min-width: 130px;
-    }
-    .tag-pass { color: #166534; }
-    .tag-fail { color: #991b1b; }
-    .sample-pill-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
+    .mode-tab-btn.active {
         background: #ffffff;
-        border: 1px solid #cbd5e1;
-        border-radius: 6px;
-        padding: 5px 10px;
-        font-size: 0.76rem;
-        font-weight: 500;
-        color: #1e293b;
-        text-decoration: none;
-        cursor: pointer;
-        transition: all 0.15s ease;
-        box-shadow: 0 1px 2px rgba(0,0,0,0.02);
-    }
-    .sample-pill-btn:hover {
-        border-color: #2563eb;
         color: #2563eb;
-        background: #f8fafc;
-        transform: translateY(-1px);
-        box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        box-shadow: 0 1px 3px rgba(0,0,0,0.08);
     }
-    .pill-badge {
-        padding: 1px 6px;
-        border-radius: 4px;
-        font-size: 0.68rem;
-        font-weight: 700;
-        text-transform: uppercase;
+    .manual-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+        margin-bottom: 20px;
     }
-    .pill-badge-pass {
-        background: #dcfce7;
-        color: #15803d;
+    @media (max-width: 820px) {
+        .manual-grid {
+            grid-template-columns: 1fr;
+        }
     }
-    .pill-badge-fail {
-        background: #fee2e2;
-        color: #b91c1c;
+    .manual-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
     }
-    .pill-badge-ppt {
-        background: #ffedd5;
-        color: #c2410c;
+    .manual-field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
     }
-    .btn-quick-fill {
-        border: none;
-        padding: 5px 12px;
-        border-radius: 6px;
-        font-size: 0.76rem;
+    .manual-field label {
+        font-size: 0.74rem;
         font-weight: 600;
-        cursor: pointer;
-        transition: all 0.15s ease;
-        margin-left: auto;
+        color: #475569;
     }
-    .btn-quick-genuine {
-        background: #16a34a;
-        color: #ffffff;
+    .manual-field input,
+    .manual-field select {
+        padding: 8px 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 7px;
+        font-size: 0.82rem;
+        color: #0f172a;
+        background: #fafbfc;
     }
-    .btn-quick-genuine:hover {
-        background: #15803d;
-    }
-    .btn-quick-fake {
-        background: #dc2626;
-        color: #ffffff;
-    }
-    .btn-quick-fake:hover {
-        background: #b91c1c;
+    .manual-field input:focus,
+    .manual-field select:focus {
+        outline: none;
+        border-color: #2563eb;
+        background: #ffffff;
     }
     .portal-cta-row {
         display: flex;
@@ -329,6 +313,11 @@
                     <span class="status-dot"></span>
                     <span id="cornerStatusText">🔒 Sign In Required</span>
                 </div>
+
+                <!-- API Keys / Integrations Modal Trigger -->
+                <button type="button" class="btn btn-secondary btn-sm" id="btnApiSettings" onclick="app.openApiModal()" title="Configure Surepass & Sandbox API Keys">
+                    ⚙️ API Keys
+                </button>
 
                 <!-- Logout Button -->
                 <button type="button" class="btn btn-secondary btn-sm btn-logout" id="btnLogout" style="display: none;">
@@ -497,156 +486,303 @@
         ========================================================= -->
         <div id="portalMainView" style="display: none;">
             
-            <!-- STEP 1: 3 Clean Drag & Drop Portals (Minimal Screenshot 2 Design) -->
+            <!-- STEP 1: Clean 3-Portal Input (Upload Documents OR Enter Details Manually) -->
             <section class="portal-card" id="uploadSection">
-                <div class="card-header">
+                    <div class="card-header">
                     <div class="step-badge">1</div>
                     <div>
-                        <h2>Upload Loan Verification Documents</h2>
-                        <p class="section-desc">Upload or drag & drop the 3 official documents below to run automated institutional cross-verification.</p>
+                        <h2>Provide Loan Verification Input</h2>
+                        <p class="section-desc">Upload your 4 documents or enter details manually — the multi-agent network will verify and cross-check your input.</p>
                     </div>
                 </div>
 
-                <!-- 3 Clean Drag & Drop Portals -->
-                <div class="portals-three-grid">
-                    
-                    <!-- 1. CONSENT FORM PORTAL -->
-                    <div class="portal-box" id="boxConsent">
-                        <div class="portal-box-header">
-                            <span class="portal-badge-num">1</span>
-                            <div>
-                                <h3 class="portal-title">Consent Form</h3>
-                                <span class="portal-subtitle">Digital Security Token (The Key)</span>
-                            </div>
-                        </div>
-                        <div class="portal-dropzone" id="dzConsent">
-                            <input type="file" id="inputConsent" accept=".pdf,.pptx,.ppt,.txt" class="file-input-hidden" onchange="app.handleManualFile('consent', this.files[0])">
-                            <svg class="drop-upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                <polyline points="17 8 12 3 7 8"></polyline>
-                                <line x1="12" y1="3" x2="12" y2="15"></line>
-                            </svg>
-                            <div class="drop-primary-text">Drag and drop consent form here</div>
-                            <div class="drop-sub-text">or <span class="browse-link">browse file</span> (.pdf, .pptx, .txt)</div>
-                        </div>
-                        <div class="portal-file-status" id="statusConsent">
-                            <div class="status-left-wrap">
-                                <span class="status-indicator-dot"></span>
-                                <span class="status-indicator-text">No document attached</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- 2. MSME CERTIFICATE PORTAL -->
-                    <div class="portal-box" id="boxMsme">
-                        <div class="portal-box-header">
-                            <span class="portal-badge-num">2</span>
-                            <div>
-                                <h3 class="portal-title">MSME Certificate</h3>
-                                <span class="portal-subtitle">Company Registry (Port 8002)</span>
-                            </div>
-                        </div>
-                        <div class="portal-dropzone" id="dzMsme">
-                            <input type="file" id="inputMsme" accept=".pdf,.pptx,.ppt,.txt" class="file-input-hidden" onchange="app.handleManualFile('msme', this.files[0])">
-                            <svg class="drop-upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                <polyline points="17 8 12 3 7 8"></polyline>
-                                <line x1="12" y1="3" x2="12" y2="15"></line>
-                            </svg>
-                            <div class="drop-primary-text">Drag and drop MSME certificate here</div>
-                            <div class="drop-sub-text">or <span class="browse-link">browse file</span> (.pdf, .pptx, .txt)</div>
-                        </div>
-                        <div class="portal-file-status" id="statusMsme">
-                            <div class="status-left-wrap">
-                                <span class="status-indicator-dot"></span>
-                                <span class="status-indicator-text">No document attached</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- 3. BANK STATEMENT PORTAL -->
-                    <div class="portal-box" id="boxBank">
-                        <div class="portal-box-header">
-                            <span class="portal-badge-num">3</span>
-                            <div>
-                                <h3 class="portal-title">Bank Statement</h3>
-                                <span class="portal-subtitle">Accountants' Firm & CPA (Port 8003)</span>
-                            </div>
-                        </div>
-                        <div class="portal-dropzone" id="dzBank">
-                            <input type="file" id="inputBank" accept=".pdf,.pptx,.ppt,.txt" class="file-input-hidden" onchange="app.handleManualFile('bank', this.files[0])">
-                            <svg class="drop-upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                <polyline points="17 8 12 3 7 8"></polyline>
-                                <line x1="12" y1="3" x2="12" y2="15"></line>
-                            </svg>
-                            <div class="drop-primary-text">Drag and drop bank statement here</div>
-                            <div class="drop-sub-text">or <span class="browse-link">browse file</span> (.pdf, .pptx, .txt)</div>
-                        </div>
-                        <div class="portal-file-status" id="statusBank">
-                            <div class="status-left-wrap">
-                                <span class="status-indicator-dot"></span>
-                                <span class="status-indicator-text">No document attached</span>
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
-
-                <!-- Sample Test Documents Pills Section (Like Screenshot 2) -->
-                <div class="sample-pills-container">
-                    <div class="sample-pills-title">Or test with official sample documents:</div>
-                    
-                    <div class="sample-pills-row">
-                        <span class="sample-row-tag tag-pass">🟢 Genuine (Pass):</span>
-                        <a href="/api/download-doc/consent_forms/real_consent_form_Apex_Dynamics.pdf" download="real_consent_form.pdf" class="sample-pill-btn" title="Download Genuine Consent PDF">
-                            <span class="pill-name">Apex Consent</span>
-                            <span class="pill-badge pill-badge-pass">PDF</span>
-                        </a>
-                        <a href="/api/download-doc/msme_certificates/real_msme_certificate_Apex_Dynamics.pdf" download="real_msme_certificate.pdf" class="sample-pill-btn" title="Download Genuine MSME PDF">
-                            <span class="pill-name">MSME Udyam</span>
-                            <span class="pill-badge pill-badge-pass">PDF</span>
-                        </a>
-                        <a href="/api/download-doc/bank_statements/real_bank_statement_HDFC_Apex_Dynamics.pdf" download="real_bank_statement.pdf" class="sample-pill-btn" title="Download Genuine Bank Statement PDF">
-                            <span class="pill-name">HDFC Bank</span>
-                            <span class="pill-badge pill-badge-pass">PDF</span>
-                        </a>
-                        <button type="button" class="btn-quick-fill btn-quick-genuine" onclick="app.quickFillSample('genuine')">
-                            ⚡ Auto-Fill 3 Genuine Files
-                        </button>
-                    </div>
-
-                    <div class="sample-pills-row" style="margin-top: 10px;">
-                        <span class="sample-row-tag tag-fail">🔴 Fake (Reject):</span>
-                        <a href="/api/download-doc/consent_forms/fake_consent_form_Expired_Revoked.pdf" download="fake_consent_form.pdf" class="sample-pill-btn" title="Download Expired Consent PDF">
-                            <span class="pill-name">Expired Consent</span>
-                            <span class="pill-badge pill-badge-fail">PDF</span>
-                        </a>
-                        <a href="/api/download-doc/msme_certificates/fake_msme_certificate_Suspended_Entity.pdf" download="fake_msme_certificate.pdf" class="sample-pill-btn" title="Download Suspended MSME PDF">
-                            <span class="pill-name">Suspended MSME</span>
-                            <span class="pill-badge pill-badge-fail">PDF</span>
-                        </a>
-                        <a href="/api/download-doc/bank_statements/fake_bank_statement_Forged_Inflows.pdf" download="fake_bank_statement.pdf" class="sample-pill-btn" title="Download Forged Bank Statement PDF">
-                            <span class="pill-name">Forged Bank</span>
-                            <span class="pill-badge pill-badge-fail">PDF</span>
-                        </a>
-                        <a href="/api/download-fake-ppt" download="fake_loan_presentation.pptx" class="sample-pill-btn" title="Download Fake PPT Presentation">
-                            <span class="pill-name">Fake Loan Deck</span>
-                            <span class="pill-badge pill-badge-ppt">PPTX</span>
-                        </a>
-                        <button type="button" class="btn-quick-fill btn-quick-fake" onclick="app.quickFillSample('fake')">
-                            ⚡ Auto-Fill Fake Files
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Verify Button (Screenshot 2 Hero Style) -->
-                <div class="portal-cta-row">
-                    <button type="button" class="btn-verify-hero" id="btnVerify3" onclick="app.runSimpleVerification()">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-                        Verify Documents Across All 3 Portals
+                <!-- Clean Input Mode Switcher -->
+                <div class="input-mode-tabs">
+                    <button type="button" class="mode-tab-btn active" id="tabUploadMode" onclick="app.switchInputMode('upload')">
+                        Upload Documents (4 Portals)
+                    </button>
+                    <button type="button" class="mode-tab-btn" id="tabManualMode" onclick="app.switchInputMode('manual')">
+                        Enter Input Manually
                     </button>
                 </div>
+
+                <!-- MODE A: 4 Clean Drag & Drop Portals -->
+                <div id="uploadModePanel">
+                    <div class="portals-three-grid">
+                        
+                        <!-- 1. CONSENT FORM PORTAL -->
+                        <div class="portal-box" id="boxConsent">
+                            <div class="portal-box-header">
+                                <span class="portal-badge-num">1</span>
+                                <div>
+                                    <h3 class="portal-title">Consent Form</h3>
+                                    <span class="portal-subtitle">Digital Security Token &amp; GST Claims</span>
+                                </div>
+                            </div>
+                            <div class="portal-dropzone" id="dzConsent">
+                                <input type="file" id="inputConsent" accept=".pdf,.pptx,.ppt,.txt,.json" class="file-input-hidden" onchange="app.handleManualFile('consent', this.files[0])">
+                                <svg class="drop-upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="17 8 12 3 7 8"></polyline>
+                                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                                </svg>
+                                <div class="drop-primary-text">Drag and drop consent form here</div>
+                                <div class="drop-sub-text">or <span class="browse-link">browse file</span> (.pdf, .pptx, .txt)</div>
+                            </div>
+                            <div class="portal-file-status" id="statusConsent">
+                                <div class="status-left-wrap">
+                                    <span class="status-indicator-dot"></span>
+                                    <span class="status-indicator-text">No document attached</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. MSME CERTIFICATE PORTAL -->
+                        <div class="portal-box" id="boxMsme">
+                            <div class="portal-box-header">
+                                <span class="portal-badge-num">2</span>
+                                <div>
+                                    <h3 class="portal-title">MSME Certificate</h3>
+                                    <span class="portal-subtitle">Company Registry (Port 8002)</span>
+                                </div>
+                            </div>
+                            <div class="portal-dropzone" id="dzMsme">
+                                <input type="file" id="inputMsme" accept=".pdf,.png,.jpg,.jpeg,.webp,.bmp,.pptx,.ppt,.txt,.json" class="file-input-hidden" onchange="app.handleManualFile('msme', this.files[0])">
+                                <svg class="drop-upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="17 8 12 3 7 8"></polyline>
+                                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                                </svg>
+                                <div class="drop-primary-text">Drag and drop MSME certificate here</div>
+                                <div class="drop-sub-text">or <span class="browse-link">browse file</span> (.pdf, .png, .jpg, .txt)</div>
+                            </div>
+                            <div class="portal-file-status" id="statusMsme">
+                                <div class="status-left-wrap">
+                                    <span class="status-indicator-dot"></span>
+                                    <span class="status-indicator-text">No document attached</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. BANK STATEMENT PORTAL -->
+                        <div class="portal-box" id="boxBank">
+                            <div class="portal-box-header">
+                                <span class="portal-badge-num">3</span>
+                                <div>
+                                    <h3 class="portal-title">Bank Statement</h3>
+                                    <span class="portal-subtitle">Accountants' Firm &amp; CPA (Port 8003)</span>
+                                </div>
+                            </div>
+                            <div class="portal-dropzone" id="dzBank">
+                                <input type="file" id="inputBank" accept=".pdf,.pptx,.ppt,.txt,.json" class="file-input-hidden" onchange="app.handleManualFile('bank', this.files[0])">
+                                <svg class="drop-upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="17 8 12 3 7 8"></polyline>
+                                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                                </svg>
+                                <div class="drop-primary-text">Drag and drop bank statement here</div>
+                                <div class="drop-sub-text">or <span class="browse-link">browse file</span> (.pdf, .pptx, .txt)</div>
+                            </div>
+                            <div class="portal-file-status" id="statusBank">
+                                <div class="status-left-wrap">
+                                    <span class="status-indicator-dot"></span>
+                                    <span class="status-indicator-text">No document attached</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4. BANK CONFIRMATION LETTER PORTAL -->
+                        <div class="portal-box" id="boxConfirmation">
+                            <div class="portal-box-header">
+                                <span class="portal-badge-num">4</span>
+                                <div>
+                                    <h3 class="portal-title">Bank Confirmation Letter</h3>
+                                    <span class="portal-subtitle">4-Day Validity &amp; Bank A/C Check</span>
+                                </div>
+                            </div>
+                            <div class="portal-dropzone" id="dzConfirmation">
+                                <input type="file" id="inputConfirmation" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt" class="file-input-hidden" onchange="app.handleManualFile('confirmation', this.files[0])">
+                                <svg class="drop-upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="17 8 12 3 7 8"></polyline>
+                                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                                </svg>
+                                <div class="drop-primary-text">Drag and drop bank confirmation letter</div>
+                                <div class="drop-sub-text">or <span class="browse-link">browse file</span> (.pdf, .png, .jpg, .txt)</div>
+                            </div>
+                            <div class="portal-file-status" id="statusConfirmation">
+                                <div class="status-left-wrap">
+                                    <span class="status-indicator-dot"></span>
+                                    <span class="status-indicator-text">No document attached</span>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="portal-cta-row">
+                        <button type="button" class="btn-verify-hero" id="btnVerify3" onclick="app.runSimpleVerification()">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                            Verify Documents Across All 4 Portals
+                        </button>
+                    </div>
+                </div>
+
+                <!-- MODE B: Direct Blank User Input Form (Zero Predefined Data) -->
+                <form id="manualModePanel" style="display: none;" onsubmit="event.preventDefault(); app.runManualVerification();">
+                    <div class="manual-grid">
+                        <!-- 1. Consent & GST Claims -->
+                        <div class="manual-card">
+                            <div class="portal-box-header">
+                                <span class="portal-badge-num">1</span>
+                                <div>
+                                    <h3 class="portal-title">Consent &amp; Tax Claims</h3>
+                                    <span class="portal-subtitle">Borrower Authorization &amp; GSTIN</span>
+                                </div>
+                            </div>
+                            <div class="manual-field">
+                                <label for="mBusinessName">Business Legal Name *</label>
+                                <input type="text" id="mBusinessName" placeholder="e.g. Sri Lakshmi Textiles Pvt Ltd" required>
+                            </div>
+                            <div class="manual-field">
+                                <label for="mGstin">GSTIN (15-Char GST Number) *</label>
+                                <input type="text" id="mGstin" placeholder="e.g. 33AABCS1234A1Z5" required>
+                            </div>
+                            <div class="manual-field">
+                                <label for="mClaimedRevenue">Claimed Annual Revenue / GST Turnover (₹) *</label>
+                                <input type="number" id="mClaimedRevenue" placeholder="e.g. 5000000" min="0" required>
+                            </div>
+                            <div class="manual-field">
+                                <label for="mOfficialGstSales">Official GST Filed Sales (Optional ₹)</label>
+                                <input type="number" id="mOfficialGstSales" placeholder="Leave blank to check vs bank inflows" min="0">
+                            </div>
+                            <div class="manual-field">
+                                <label for="mConsentStatus">Digital Consent Status</label>
+                                <select id="mConsentStatus">
+                                    <option value="VALID" selected>Valid &amp; Authorized</option>
+                                    <option value="EXPIRED">Expired / Revoked</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- 2. MSME Certificate -->
+                        <div class="manual-card">
+                            <div class="portal-box-header">
+                                <span class="portal-badge-num">2</span>
+                                <div>
+                                    <h3 class="portal-title">MSME Certificate</h3>
+                                    <span class="portal-subtitle">Udyam Registry (Port 8002)</span>
+                                </div>
+                            </div>
+                            <div class="manual-field">
+                                <label for="mUdyamNumber">MSME Udyam Number *</label>
+                                <input type="text" id="mUdyamNumber" placeholder="e.g. UDYAM-TN-01-0012345" required>
+                            </div>
+                            <div class="manual-field">
+                                <label for="mMsmeName">Name on MSME Certificate (if different)</label>
+                                <input type="text" id="mMsmeName" placeholder="Defaults to Business Legal Name">
+                            </div>
+                            <div class="manual-field">
+                                <label for="mMsmeType">Enterprise Type</label>
+                                <select id="mMsmeType">
+                                    <option value="MICRO">Micro Enterprise</option>
+                                    <option value="SMALL" selected>Small Enterprise</option>
+                                    <option value="MEDIUM">Medium Enterprise</option>
+                                </select>
+                            </div>
+                            <div class="manual-field">
+                                <label for="mMsmeActivity">Major Activity</label>
+                                <select id="mMsmeActivity">
+                                    <option value="MANUFACTURING" selected>Manufacturing</option>
+                                    <option value="SERVICES">Services</option>
+                                    <option value="TRADING">Trading</option>
+                                </select>
+                            </div>
+                            <div class="manual-field">
+                                <label for="mMsmeStatus">MSME Registry Standing</label>
+                                <select id="mMsmeStatus">
+                                    <option value="ACTIVE" selected>Active (Good Standing)</option>
+                                    <option value="SUSPENDED">Suspended / Deregistered</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- 3. Bank Statement -->
+                        <div class="manual-card">
+                            <div class="portal-box-header">
+                                <span class="portal-badge-num">3</span>
+                                <div>
+                                    <h3 class="portal-title">Bank Statement</h3>
+                                    <span class="portal-subtitle">Banking &amp; CPA Check (Port 8003)</span>
+                                </div>
+                            </div>
+                            <div class="manual-field">
+                                <label for="mBankName">Bank Name *</label>
+                                <input type="text" id="mBankName" placeholder="e.g. State Bank of India" required>
+                            </div>
+                            <div class="manual-field">
+                                <label for="mBankAccount">Bank Account Number *</label>
+                                <input type="text" id="mBankAccount" placeholder="e.g. SBI-1234567890" required>
+                            </div>
+                            <div class="manual-field">
+                                <label for="mBankHolder">Account Holder Name (if different)</label>
+                                <input type="text" id="mBankHolder" placeholder="Defaults to Business Legal Name">
+                            </div>
+                            <div class="manual-field">
+                                <label for="mBankCredits">Total Bank Credits / Deposits (₹) *</label>
+                                <input type="number" id="mBankCredits" placeholder="e.g. 5150000" min="0" required>
+                            </div>
+                            <div class="manual-field">
+                                <label for="mBankBounces">Cheque Bounces &amp; Cash Flow</label>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                                    <input type="number" id="mBankBounces" placeholder="Bounces (0)" min="0" value="0">
+                                    <select id="mCashFlow">
+                                        <option value="POSITIVE" selected>Positive Cash Flow</option>
+                                        <option value="NEGATIVE">Negative Cash Flow</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4. Bank Confirmation Letter -->
+                        <div class="manual-card">
+                            <div class="portal-box-header">
+                                <span class="portal-badge-num">4</span>
+                                <div>
+                                    <h3 class="portal-title">Bank Confirmation Letter</h3>
+                                    <span class="portal-subtitle">Account Confirmation &amp; 4-Day Validity</span>
+                                </div>
+                            </div>
+                            <div class="manual-field">
+                                <label for="mConfAuthority">Issuing Bank / Branch Authority</label>
+                                <input type="text" id="mConfAuthority" placeholder="e.g. State Bank of India - Commercial Branch">
+                            </div>
+                            <div class="manual-field">
+                                <label for="mConfHolder">Holder / Business Name on Letter</label>
+                                <input type="text" id="mConfHolder" placeholder="Defaults to Business Legal Name">
+                            </div>
+                            <div class="manual-field">
+                                <label for="mConfAccount">Bank Account Number in Letter *</label>
+                                <input type="text" id="mConfAccount" placeholder="Must match Bank Statement A/C">
+                            </div>
+                            <div class="manual-field">
+                                <label for="mConfIssueDate">Issue Date &amp; Valid Until (Next 4 Days Only) *</label>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                                    <input type="date" id="mConfIssueDate" title="Letter Issue Date">
+                                    <input type="date" id="mConfValidUntil" title="Valid Until (Max 4 Days from today)">
+                                </div>
+                                <small style="display:block; margin-top:4px; color:#64748b; font-size:0.75rem;">Valid for next 4 days only (0–4 days remaining) to verify legitimacy.</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="portal-cta-row">
+                        <button type="submit" class="btn-verify-hero" id="btnVerifyManual">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                            Verify My Input with Multi-Agent Network
+                        </button>
+                    </div>
+                </form>
             </section>
 
             <!-- STEP 2: Verification Result (Downside) - Can I Approve or Not? -->
@@ -765,6 +901,83 @@
 
     </main>
 
-    <script src="/static/app.js"></script>
+    <!-- API Keys Settings Modal (No .env file editing required) -->
+    <div id="apiSettingsModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+        <div style="background: #ffffff; border-radius: 14px; max-width: 520px; width: 100%; padding: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.2); border: 1px solid #e2e8f0;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                <h3 style="margin: 0; font-size: 1.05rem; color: #0f172a;">Live Sandbox / Government API Keys</h3>
+                <button type="button" onclick="app.closeApiModal()" style="background: none; border: none; font-size: 1.1rem; cursor: pointer; color: #64748b;">✕</button>
+            </div>
+            <p style="font-size: 0.78rem; color: #64748b; margin-bottom: 16px; line-height: 1.4;">
+                Paste your Stage 1 Sandbox tokens below to verify MSME &amp; GSTIN live across Ports 8001–8002. Saved automatically — no manual <code>.env</code> editing needed.
+            </p>
+
+            <div id="apiStatusSummary" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; font-size: 0.76rem; color: #334155; margin-bottom: 14px;">
+                Loading current integration status...
+            </div>
+
+            <form id="apiSettingsForm" onsubmit="event.preventDefault(); app.saveApiSettings();" style="display: flex; flex-direction: column; gap: 12px;">
+                <div style="border-top: 1px solid #f1f5f9; padding-top: 10px;">
+                    <div style="font-size: 0.8rem; font-weight: 700; color: #1e293b; margin-bottom: 6px;">1. MSME Udyam — Surepass API (Port 8002)</div>
+                    <div class="manual-field" style="margin-bottom: 8px;">
+                        <label for="cfgSurepassUrl">Surepass Base URL</label>
+                        <select id="cfgSurepassUrl">
+                            <option value="https://kyc-api.surepass.io">https://kyc-api.surepass.io (Surepass API / Sandbox Token)</option>
+                            <option value="https://sandbox.surepass.app">https://sandbox.surepass.app (Surepass Sandbox)</option>
+                        </select>
+                    </div>
+                    <div class="manual-field">
+                        <label for="cfgSurepassToken">Surepass Bearer Token</label>
+                        <input type="password" id="cfgSurepassToken" placeholder="Paste Surepass API token (leave blank for Document Mode)">
+                    </div>
+                </div>
+
+                <div style="border-top: 1px solid #f1f5f9; padding-top: 10px;">
+                    <div style="font-size: 0.8rem; font-weight: 700; color: #1e293b; margin-bottom: 6px;">2. GSTIN Verification — Sandbox.co.in API (Port 8001)</div>
+                    <div class="manual-field" style="margin-bottom: 8px;">
+                        <label for="cfgSandboxUrl">Sandbox Environment</label>
+                        <select id="cfgSandboxUrl">
+                            <option value="https://test-api.sandbox.co.in">Stage 1 Test (https://test-api.sandbox.co.in)</option>
+                            <option value="https://api.sandbox.co.in">Stage 2 Production (https://api.sandbox.co.in)</option>
+                        </select>
+                    </div>
+                    <div class="manual-field" style="margin-bottom: 8px;">
+                        <label for="cfgSandboxKey">Sandbox API Key</label>
+                        <input type="password" id="cfgSandboxKey" placeholder="Paste x-api-key">
+                    </div>
+                    <div class="manual-field">
+                        <label for="cfgSandboxSecret">Sandbox API Secret</label>
+                        <input type="password" id="cfgSandboxSecret" placeholder="Paste x-api-secret">
+                    </div>
+                </div>
+
+                <div style="border-top: 1px solid #f1f5f9; padding-top: 10px;">
+                    <div style="font-size: 0.8rem; font-weight: 700; color: #1e293b; margin-bottom: 6px;">3. AI Underwriting Model — Google Gemini (Port 8000 / Hybrid Extraction)</div>
+                    <div class="manual-field" style="margin-bottom: 8px;">
+                        <label for="cfgGeminiModel">Gemini Model</label>
+                        <select id="cfgGeminiModel">
+                            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast Hybrid Reasoning)</option>
+                            <option value="gemini-3-flash-preview">gemini-3-flash-preview (Balanced AI Reasoning)</option>
+                            <option value="gemini-flash-latest">gemini-flash-latest (Latest Flash Alias)</option>
+                            <option value="gemini-pro-latest">gemini-pro-latest (Deep Credit Analysis)</option>
+                        </select>
+                    </div>
+                    <div class="manual-field">
+                        <label for="cfgGeminiKey">Gemini API Key (<code>GEMINI_API_KEY</code>)</label>
+                        <input type="password" id="cfgGeminiKey" placeholder="Paste Google AI Studio GEMINI_API_KEY">
+                    </div>
+                </div>
+
+                <div id="apiSaveMessage" style="display: none; font-size: 0.78rem; padding: 8px 10px; border-radius: 6px;"></div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="app.closeApiModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="btnSaveApiKeys">Save &amp; Sync Agents</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/static/app.js?v=20261212_09"></script>
 </body>
 </html>

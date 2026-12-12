@@ -40,7 +40,9 @@ def validate_consent_token(token: str, expected_applicant_id: str, required_scop
     if not token or not token.startswith("CNS-"):
         return False, "INVALID_TOKEN_FORMAT: Token must begin with standard prefix CNS-"
 
-    # Check for known revocation / expiration flags
+    # Check for missing, revoked, or expired flags
+    if "MISSING" in token:
+        return False, "CONSENT_MISSING: No Consent Form or Digital Security Token was provided by the applicant."
     if "REVOKED" in token or "EXPIRED" in token or "INVALID" in token:
         return False, "CONSENT_REVOKED_OR_EXPIRED: Applicant digital consent has been explicitly revoked or has passed expiry."
 

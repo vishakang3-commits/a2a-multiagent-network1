@@ -10,6 +10,8 @@ from typing import List, Dict, Any
 import hashlib
 import json
 
+from common.ai_underwriter import embed_text_gemini
+
 COLLECTION_NAME = "underwriting_credit_policies"
 
 # Standard underwriting policy documents
@@ -64,20 +66,37 @@ def _simple_text_embedding(text: str, dim: int = 16) -> List[float]:
 class UnderwritingPolicyStore:
     def __init__(self):
         self.client = QdrantClient(":memory:")
+        self.embedding_mode = "LOCAL_HASH"
+        self.vector_dim = 16
         self._init_collection()
 
+    def _embed(self, text: str) -> List[float]:
+        if self.embedding_mode == "GEMINI":
+            vec = embed_text_gemini(text)
+            if vec and len(vec) == self.vector_dim:
+                return vec
+        return _simple_text_embedding(text, self.vector_dim)
+
     def _init_collection(self):
-        dim = 16
+        policy_texts = [f"{p['title']} {p['description']} {p['risk_category']}" for p in POLICIES]
+        gemini_vecs = [embed_text_gemini(t) for t in policy_texts]
+        if all(v is not None and len(v) > 0 for v in gemini_vecs):
+            self.embedding_mode = "GEMINI"
+            self.vector_dim = len(gemini_vecs[0])
+            vectors = gemini_vecs
+        else:
+            self.embedding_mode = "LOCAL_HASH"
+            self.vector_dim = 16
+            vectors = [_simple_text_embedding(t, 16) for t in policy_texts]
+
         if self.client.collection_exists(COLLECTION_NAME):
             self.client.delete_collection(COLLECTION_NAME)
         self.client.create_collection(
             collection_name=COLLECTION_NAME,
-            vectors_config=VectorParams(size=dim, distance=Distance.COSINE)
+            vectors_config=VectorParams(size=self.vector_dim, distance=Distance.COSINE)
         )
         points = []
-        for policy in POLICIES:
-            text = f"{policy['title']} {policy['description']} {policy['risk_category']}"
-            vector = _simple_text_embedding(text, dim)
+        for policy, vector in zip(POLICIES, vectors):
             points.append(
                 PointStruct(
                     id=policy["id"],
@@ -87,9 +106,12 @@ class UnderwritingPolicyStore:
             )
         self.client.upsert(collection_name=COLLECTION_NAME, points=points)
 
+    def refresh_embeddings(self):
+        """Re-indexes policies (e.g., after GEMINI_API_KEY is added at runtime)."""
+        self._init_collection()
+
     def search_applicable_policy(self, query: str, limit: int = 2) -> List[Dict[str, Any]]:
-        dim = 16
-        query_vector = _simple_text_embedding(query, dim)
+        query_vector = self._embed(query)
         results = self.client.query_points(
             collection_name=COLLECTION_NAME,
             query=query_vector,

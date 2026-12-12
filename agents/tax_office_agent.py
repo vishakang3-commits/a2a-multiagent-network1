@@ -7,16 +7,17 @@ conforming to the A2A Agent-to-Agent protocol standard.
 from fastapi import FastAPI, Header, HTTPException, Query, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
+import re
 import time
 import asyncio
 from typing import Optional, Dict, Any
 
 from common.a2a_models import (
     AgentCard, SkillDefinition, AgentCapabilities, AgentAuthentication,
-    A2ATaskRequest, A2ATask, TaskStatus, TaskArtifact, TaskPart
+    A2ATaskRequest, A2ATask, TaskStatus, TaskArtifact, TaskPart, VerificationStatus
 )
 from common.security import validate_consent_token, sign_payload
-from common.synthetic_data import TAX_OFFICE_PRIVATE_DATABASE
+from common.external_providers import verify_gstin_via_sandbox, apply_runtime_config
 
 app = FastAPI(title="Tax Records Office A2A Service", version="1.0.0")
 
@@ -88,18 +89,25 @@ async def get_agent_card():
     """A2A Standard Discovery Endpoint"""
     return AGENT_CARD.model_dump()
 
+def _names_match(n1: str, n2: str) -> Optional[bool]:
+    a = " ".join((n1 or "").lower().split())
+    b = " ".join((n2 or "").lower().split())
+    if not a or not b:
+        return None
+    return a == b or (a in b and len(a) >= 6) or (b in a and len(b) >= 6)
+
+
 async def process_tax_task(task_id: str):
-    """Simulates asynchronous task processing and selective disclosure artifact generation."""
-    await asyncio.sleep(0.3) # Network & processing latency
+    """Executes consent validation + Sandbox GSTIN API verification with honest scope disclosure."""
+    await asyncio.sleep(0.2)
     task = TASKS.get(task_id)
     if not task:
         return
 
     task.status = TaskStatus.WORKING
     task.updated_at = time.time()
-    await asyncio.sleep(0.4)
+    await asyncio.sleep(0.2)
 
-    # Validate consent token (requires tax:gst:filings or tax:read:bracket)
     is_valid_consent, consent_err = validate_consent_token(
         task.consent_token,
         task.applicant_id,
@@ -112,39 +120,82 @@ async def process_tax_task(task_id: str):
         task.updated_at = time.time()
         return
 
-    # Extract GSTIN or Tax ID
-    gstin = task.parameters.get("gstin") or task.parameters.get("tax_id")
-    claimed_rev = float(task.parameters.get("claimed_gst_turnover") or task.parameters.get("claimed_annual_revenue", 0))
+    gstin = (task.parameters.get("gstin") or task.parameters.get("tax_id") or "").strip().upper()
+    app_business_name = (task.parameters.get("applicant_business_name") or "").strip()
+    submitted_gst = task.parameters.get("submitted_gst_record")
+    if not isinstance(submitted_gst, dict):
+        submitted_gst = {}
 
-    record = TAX_OFFICE_PRIVATE_DATABASE.get(gstin)
-    if not record:
-        task.status = TaskStatus.FAILED
-        task.error_message = f"NOT_FOUND: No official GST / Tax record found on file for identifier {gstin}"
-        task.updated_at = time.time()
-        return
+    app_business_name = app_business_name or (submitted_gst.get("legal_name") or "").strip()
+    live_gst = await verify_gstin_via_sandbox(gstin)
+    verification_status = live_gst.get("verification_status", VerificationStatus.UNAVAILABLE.value)
+    verification_source = live_gst.get("source", "SANDBOX_GSTIN_API")
 
-    # Check revenue bracket match
-    bracket_min = record.get("bracket_min", 0)
-    bracket_max = record.get("bracket_max", 0)
-    bracket_match = (bracket_min <= claimed_rev <= bracket_max)
-
-    # Build Privacy-Preserving Attestation (Selective Disclosure of Sensitive GST Data)
-    artifact_payload = {
-        "gstin_verified": gstin,
-        "tax_id_verified": gstin,
-        "registered_legal_name": record.get("legal_name", ""),
-        "fiscal_year_verified": record.get("filing_year", 2025),
-        "gst_filing_status": record.get("gst_filing_status", record.get("filing_status", "ACTIVE_REGULAR")),
-        "filing_status": record.get("filing_status", "ACTIVE_REGULAR"),
-        "gstr3b_status": record.get("gstr3b_status", "FILED_CURRENT"),
-        "gstr1_status": record.get("gstr1_status", "FILED_CURRENT"),
-        "disclosed_revenue_bracket": record.get("gst_turnover_bracket", record.get("revenue_bracket", "")),
-        "reported_annual_gst_sales": record.get("reported_annual_gst_sales", record.get("exact_gross_receipts", 0.0)),
-        "bracket_match": bracket_match,
-        "has_outstanding_tax_liens": record.get("has_outstanding_gst_liens", record.get("outstanding_liens", False)),
-        "e_way_bill_compliance": record.get("e_way_bill_compliance", "COMPLIANT"),
-        "attestation_timestamp": time.time()
-    }
+    if live_gst.get("live_verified") and live_gst.get("record"):
+        live_rec = live_gst["record"]
+        retrieved_name = live_rec.get("legal_name") or ""
+        trade_name = live_rec.get("trade_name") or ""
+        reg_status = live_rec.get("gst_registration_status", "ACTIVE")
+        filing_status = live_rec.get("gst_filing_status", "ACTIVE")
+        # Basic GSTIN verification API does NOT verify GSTR-1/GSTR-3B or sales turnover!
+        explicit_sales = float(submitted_gst.get("reported_annual_gst_sales", 0) or 0) if submitted_gst.get("explicit_official_gst_sales") else 0.0
+        artifact_payload = {
+            "gstin_verified": gstin,
+            "tax_id_verified": gstin,
+            "valid_gstin_format": True,
+            "verification_status": verification_status,
+            "verification_method": "Sandbox GSTIN Public Compliance API",
+            "verification_source": verification_source,
+            "registered_legal_name": retrieved_name,
+            "trade_name": trade_name,
+            "name_matches_application": _names_match(retrieved_name or trade_name, app_business_name),
+            "gst_registration_status": reg_status,
+            "gst_filing_status": filing_status,
+            "state_name": live_rec.get("state_name", ""),
+            "state_code": live_rec.get("state_code", gstin[:2] if len(gstin) >= 2 else ""),
+            "pan": live_rec.get("pan", ""),
+            "reg_start_date": live_rec.get("reg_start_date", ""),
+            "business_nature": live_rec.get("business_nature", ""),
+            "gstr1_gstr3b_verified": False,
+            "turnover_verified": False,
+            "reported_annual_gst_sales": explicit_sales if explicit_sales > 0 else None,
+            "disclosed_revenue_bracket": "Not provided by basic GSTIN API",
+            "bracket_match": None,
+            "has_outstanding_tax_liens": False,
+            "api_scope_note": live_rec.get("api_scope_note"),
+            "attestation_timestamp": time.time(),
+        }
+    else:
+        # Handle invalid GSTIN, cancelled/not-found, timeout, or unavailable sandbox service honestly
+        err_msg = live_gst.get("error") or live_gst.get("reason") or "GST verification unavailable"
+        is_fmt_valid = bool(re.match(r"^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$", gstin))
+        artifact_payload = {
+            "gstin_verified": gstin or "NOT_PROVIDED",
+            "tax_id_verified": gstin or "NOT_PROVIDED",
+            "valid_gstin_format": is_fmt_valid,
+            "verification_status": verification_status,
+            "verification_method": "GSTIN Format Check + Sandbox API",
+            "verification_source": verification_source,
+            "registered_legal_name": "",
+            "trade_name": "",
+            "name_matches_application": None,
+            "gst_registration_status": "INVALID_FORMAT" if not is_fmt_valid else ("FAILED" if verification_status == "FAILED" else "UNAVAILABLE"),
+            "gst_filing_status": verification_status,
+            "state_name": "",
+            "state_code": gstin[:2] if len(gstin) >= 2 else "",
+            "pan": gstin[2:12] if len(gstin) >= 12 else "",
+            "reg_start_date": "",
+            "business_nature": "",
+            "gstr1_gstr3b_verified": False,
+            "turnover_verified": False,
+            "reported_annual_gst_sales": None,
+            "disclosed_revenue_bracket": "Unavailable",
+            "bracket_match": None,
+            "has_outstanding_tax_liens": False,
+            "error_detail": err_msg,
+            "api_scope_note": "GST turnover and GSTR-1/3B filings were not verified; Sandbox GSTIN check returned failure or service unavailability.",
+            "attestation_timestamp": time.time(),
+        }
 
     # Cryptographically sign the artifact
     signature = sign_payload(AGENT_ID, artifact_payload)
@@ -192,6 +243,16 @@ async def get_task(task_id: str):
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
     return task.model_dump()
+
+@app.post("/internal/integrations")
+async def update_integrations(payload: Dict[str, Any]):
+    """Live runtime sync of Sandbox GSTIN credentials from Lender Portal."""
+    return apply_runtime_config(
+        sandbox_api_key=payload.get("sandbox_api_key"),
+        sandbox_api_secret=payload.get("sandbox_api_secret"),
+        sandbox_base_url=payload.get("sandbox_base_url"),
+        persist_to_env_file=False,
+    )
 
 @app.get("/a2a/tasks/{task_id}/artifacts")
 async def get_task_artifacts(task_id: str):

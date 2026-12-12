@@ -16,6 +16,16 @@ class TaskStatus(str, Enum):
     FAILED = "failed"
     CANCELED = "canceled"
 
+
+class VerificationStatus(str, Enum):
+    """Standardized verification outcome levels across all agents."""
+    LIVE_VERIFIED = "LIVE_VERIFIED"
+    SANDBOX_VERIFIED = "SANDBOX_VERIFIED"
+    DOCUMENT_CHECKED = "DOCUMENT_CHECKED"
+    MANUAL_REVIEW = "MANUAL_REVIEW"
+    FAILED = "FAILED"
+    UNAVAILABLE = "UNAVAILABLE"
+
 class SkillDefinition(BaseModel):
     id: str
     name: str

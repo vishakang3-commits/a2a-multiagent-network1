@@ -5,19 +5,21 @@ Validates financial turnover, cash flow health, and audit opinions over A2A
 without disclosing proprietary corporate ledgers, payroll records, or trade secrets.
 """
 
-from fastapi import FastAPI, Header, HTTPException, Query, BackgroundTasks
+from fastapi import FastAPI, Header, HTTPException, Query, BackgroundTasks, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
+import base64
 import time
 import asyncio
 from typing import Optional, Dict, Any
 
 from common.a2a_models import (
     AgentCard, SkillDefinition, AgentCapabilities, AgentAuthentication,
-    A2ATaskRequest, A2ATask, TaskStatus, TaskArtifact, TaskPart
+    A2ATaskRequest, A2ATask, TaskStatus, TaskArtifact, TaskPart, VerificationStatus
 )
 from common.security import validate_consent_token, sign_payload
-from common.synthetic_data import ACCOUNTANT_FIRM_PRIVATE_DATABASE
+from common.external_providers import apply_runtime_config
+from common.document_security import analyze_bank_statement_pdf
 
 app = FastAPI(title="Accountants' Firm A2A Service", version="1.0.0")
 
@@ -109,39 +111,76 @@ async def process_accountant_task(task_id: str):
         task.updated_at = time.time()
         return
 
-    account_no = task.parameters.get("bank_account_number")
-    tax_id = task.parameters.get("tax_id")
-    record = None
-    if account_no and account_no in ACCOUNTANT_FIRM_PRIVATE_DATABASE:
-        record = ACCOUNTANT_FIRM_PRIVATE_DATABASE[account_no]
-    elif tax_id and tax_id in ACCOUNTANT_FIRM_PRIVATE_DATABASE:
-        record = ACCOUNTANT_FIRM_PRIVATE_DATABASE[tax_id]
+    account_no = (task.parameters.get("bank_account_number") or "").strip()
+    tax_id = (task.parameters.get("tax_id") or "").strip()
+    doc_b64 = task.parameters.get("document_bytes_b64")
+    doc_filename = task.parameters.get("document_filename") or "bank_statement.pdf"
+    submitted_bank = task.parameters.get("submitted_bank_record")
 
-    if not record:
-        task.status = TaskStatus.FAILED
-        task.error_message = f"NOT_FOUND: No registered bank statement or certified CPA records on file for {account_no or tax_id}"
-        task.updated_at = time.time()
-        return
+    # If raw PDF bytes were dispatched over A2A, execute full document analysis inside Port 8003
+    if doc_b64:
+        try:
+            raw_bytes = base64.b64decode(doc_b64)
+            submitted_bank = analyze_bank_statement_pdf(raw_bytes, doc_filename)
+        except Exception as exc:
+            submitted_bank = {"document_provided": True, "document_integrity_indicators": [f"PDF decode error: {exc}"]}
 
-    is_solvent = (record["operating_cash_flow"] == "POSITIVE" and "CLEAN" in record["cpa_opinion"])
-    acc_str = record.get("account_number", account_no or "XXXX-BANK")
-    masked_acc = f"XXXX-{acc_str.split('-')[-1]}" if "-" in acc_str else f"XXXX-{acc_str[-4:]}"
+    if not isinstance(submitted_bank, dict):
+        submitted_bank = {"document_provided": False, "account_number": account_no or "NOT_PROVIDED"}
 
+    verification_source = "DOCUMENT_BASED_PDF_ANALYSIS"
+    doc_provided = submitted_bank.get("document_provided", True)
+    acc_str = (submitted_bank.get("account_number") or account_no or "NOT_PROVIDED").strip()
+    total_credits = float(submitted_bank.get("verified_bank_total_credits", 0.0) or 0.0)
+    total_debits = float(submitted_bank.get("verified_bank_total_debits", 0.0) or 0.0)
+    non_rev = float(submitted_bank.get("non_revenue_credits", 0.0) or 0.0)
+    avg_monthly_credits = float(submitted_bank.get("average_monthly_credits", 0.0) or (round(total_credits / 12.0, 2) if total_credits > 0 else 0.0))
+    monthly_cf = submitted_bank.get("monthly_cash_flow") or {}
+    avg_bal = float(submitted_bank.get("average_bank_balance", 0.0) or 0.0)
+    bounces = int(submitted_bank.get("inward_cheque_bounces", 0) or 0)
+    cash_flow = submitted_bank.get("operating_cash_flow", "POSITIVE")
+    cpa_op = submitted_bank.get("cpa_opinion", "UNQUALIFIED_CLEAN")
+    unusual_txs = list(submitted_bank.get("unusual_transactions") or [])
+    doc_indicators = list(submitted_bank.get("document_integrity_indicators") or [])
+
+    if not doc_provided:
+        ver_status = VerificationStatus.MANUAL_REVIEW.value
+    elif cash_flow == "NEGATIVE" and bounces >= 3:
+        ver_status = VerificationStatus.FAILED.value
+    elif doc_indicators or unusual_txs or total_credits == 0.0:
+        ver_status = VerificationStatus.MANUAL_REVIEW.value
+    else:
+        ver_status = VerificationStatus.DOCUMENT_CHECKED.value
+
+    masked_acc = "NOT_PROVIDED" if acc_str == "NOT_PROVIDED" else (f"XXXX-{acc_str.split('-')[-1]}" if "-" in acc_str else f"XXXX-{acc_str[-4:]}")
+    is_solvent = (cash_flow == "POSITIVE" and "CLEAN" in cpa_op and bounces < 3)
     artifact_payload = {
-        "bank_name": record.get("bank_name", "Commercial Banking Network"),
+        "bank_name": submitted_bank.get("bank_name", "Commercial Bank"),
         "account_number_masked": masked_acc,
-        "account_holder_name": record.get("account_holder_name", record.get("client_name", "")),
+        "account_holder_name": submitted_bank.get("account_holder_name", ""),
         "tax_id_verified": tax_id,
-        "cpa_firm": record.get("cpa_firm", "Independent Audit Group"),
-        "audit_year": record.get("audit_year", 2025),
-        "verified_bank_total_credits": record.get("verified_bank_total_credits", record.get("audited_gross_turnover", 0.0)),
-        "audited_gross_turnover": record.get("audited_gross_turnover", record.get("verified_bank_total_credits", 0.0)),
-        "average_bank_balance": record.get("average_bank_balance", 0.0),
-        "operating_cash_flow": record["operating_cash_flow"],
-        "cpa_opinion": record["cpa_opinion"],
-        "inward_cheque_bounces": record.get("inward_cheque_bounces", 0),
+        "cpa_firm": "Document-Based Bank PDF Analyzer (No Bank API Connected)",
+        "audit_year": 2025,
+        "verified_bank_total_credits": total_credits,
+        "verified_bank_total_debits": total_debits,
+        "non_revenue_credits": non_rev,
+        "average_monthly_credits": avg_monthly_credits,
+        "monthly_cash_flow": monthly_cf,
+        "audited_gross_turnover": total_credits,
+        "average_bank_balance": avg_bal,
+        "operating_cash_flow": cash_flow,
+        "cpa_opinion": cpa_op,
+        "inward_cheque_bounces": bounces,
+        "unusual_transactions": unusual_txs,
+        "transactions_extracted_count": submitted_bank.get("transactions_extracted_count", 0),
+        "document_integrity_indicators": doc_indicators,
         "solvency_confirmed": is_solvent,
-        "attestation_timestamp": time.time()
+        "bank_origin_authenticated": False,
+        "verification_method": "Borrower PDF Statement Analysis (No Live Banking/AA API)",
+        "verification_source": verification_source,
+        "verification_status": ver_status,
+        "authenticity_disclaimer": "PDF extraction does not verify bank-origin authenticity; all bank credits are not automatically business revenue.",
+        "attestation_timestamp": time.time(),
     }
 
     signature = sign_payload(AGENT_ID, artifact_payload)
@@ -187,6 +226,21 @@ async def get_task(task_id: str):
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
     return task.model_dump()
+
+@app.post("/api/analyze-statement-pdf")
+async def analyze_statement_pdf_direct(file: UploadFile = File(...)):
+    """Direct document-based bank statement PDF analysis endpoint (no bank API required)."""
+    b = await file.read()
+    return analyze_bank_statement_pdf(b, file.filename or "bank_statement.pdf")
+
+@app.post("/internal/integrations")
+async def update_integrations(payload: Dict[str, Any]):
+    """Live runtime sync of Gemini AI credentials from Lender Portal."""
+    return apply_runtime_config(
+        gemini_api_key=payload.get("gemini_api_key"),
+        gemini_model=payload.get("gemini_model"),
+        persist_to_env_file=False,
+    )
 
 @app.get("/a2a/tasks/{task_id}/artifacts")
 async def get_task_artifacts(task_id: str):
